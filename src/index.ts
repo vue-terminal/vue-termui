@@ -36,6 +36,13 @@ export { ScrollBox } from './components/ScrollBox'
 export type { ScrollBoxElement, ScrollBoxProps } from './components/ScrollBox'
 export { ProgressBar } from './components/ProgressBar'
 export type { ProgressBarProps } from './components/ProgressBar'
+export { TextTable, TableRow, TableCell } from './components/TextTable'
+export type {
+  TextTableProps,
+  TableRowProps,
+  TableCellProps,
+  TableStyleProps,
+} from './components/TextTable'
 export { Markdown, SyntaxStyle } from './components/Markdown'
 export type { MarkdownElement, MarkdownProps, StyleDefinitionInput } from './components/Markdown'
 export { Image, ImageLoadError, NativeImage } from './components/Image'

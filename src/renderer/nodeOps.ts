@@ -13,6 +13,8 @@ import {
   TextareaRenderable,
   TextNodeRenderable,
   TextRenderable,
+  TextTableRenderable,
+  type TextTableOptions,
 } from '@opentui/core'
 import type { RendererOptions } from '@vue/runtime-core'
 import { installDomEventCompat } from './dom-events'
@@ -45,6 +47,7 @@ export type TuiElementTag =
   | 'tui-markdown'
   | 'tui-scroll-box'
   | 'tui-image'
+  | 'tui-text-table'
 
 /**
  * Builds the Vue {@link RendererOptions} that translate Vue tree mutations into
@@ -90,7 +93,7 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
   }
 
   return {
-    createElement(tag) {
+    createElement(tag, _namespace, _isCustomizedBuiltIn, props) {
       // props are set by the patchProp calls Vue makes right after
       switch (tag) {
         case 'tui-box':
@@ -112,6 +115,18 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
         case 'tui-markdown':
           // typed as required, but `<Markdown>` patches `syntaxStyle` in
           return new MarkdownRenderable(ctx, {} as MarkdownOptions)
+        case 'tui-text-table': {
+          // constructor-only options (no setters): read them here, not in patchProp
+          const options = props as TextTableOptions | null
+          return new TextTableRenderable(ctx, {
+            bg: options?.bg,
+            backgroundColor: options?.backgroundColor,
+            borderBackgroundColor: options?.borderBackgroundColor,
+            attributes: options?.attributes,
+            selectionBg: options?.selectionBg,
+            selectionFg: options?.selectionFg,
+          })
+        }
         default:
           throw new Error(`[vue-termui] Unknown element type: <${tag}>`)
       }
