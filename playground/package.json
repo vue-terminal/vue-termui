@@ -10,8 +10,10 @@
     "play": "pnpm run build && pnpm run start"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "0.19.3",
     "@opentui/core": "^0.9.12",
     "@tresjs/core": "^5.12.0",
+    "@tresjs/rapier": "^1.0.1",
     "@vue-termui/three": "workspace:*",
     "shaders": "^5.0.0",
     "three": "0.184.0",
