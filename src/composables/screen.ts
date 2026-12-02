@@ -68,5 +68,8 @@ export function useTitle(title: MaybeRefOrGetter<string>): void {
       immediate: true,
     },
   )
-  onScopeDispose(() => renderer.setTerminalTitle(''), true)
+  // destroying the renderer unmounts the app, and a destroyed renderer throws
+  onScopeDispose(() => {
+    if (!renderer.isDestroyed) renderer.setTerminalTitle('')
+  }, true)
 }

@@ -33,6 +33,9 @@ export class ThreeRenderable extends Renderable {
 
   constructor(ctx: RenderContext, options: ThreeRenderableOptions) {
     const { scene = null, camera, renderer, autoAspect = true, ...renderableOptions } = options
+    const clearColor = renderer?.backgroundColor
+      ? RGBA.clone(renderer.backgroundColor)
+      : RGBA.fromValues(0, 0, 0, 1)
     super(ctx, { ...renderableOptions, buffered: true, live: options.live ?? true })
 
     const cliRenderer = ctx as CliRenderer
@@ -46,7 +49,7 @@ export class ThreeRenderable extends Renderable {
     this.cliRenderer = cliRenderer
     this.scene = scene
     this.autoAspect = autoAspect
-    this.clearColor = renderer?.backgroundColor ?? RGBA.fromValues(0, 0, 0, 1)
+    this.clearColor = clearColor
 
     const { width, height } = this.getRenderSize()
     this.engine = new ThreeCliRenderer(cliRenderer, {
@@ -54,6 +57,7 @@ export class ThreeRenderable extends Renderable {
       height,
       autoResize: false,
       ...renderer,
+      backgroundColor: this.clearColor,
     })
 
     if (camera) {
@@ -64,8 +68,12 @@ export class ThreeRenderable extends Renderable {
     this.registerFrameCallback()
   }
 
-  public get aspectRatio(): number {
-    return this.getAspectRatio(this.width, this.height)
+  public override get aspectRatio(): number {
+    return this.computeDisplayAspectRatio(this.width, this.height)
+  }
+
+  public override set aspectRatio(value: number | null | undefined) {
+    super.aspectRatio = value
   }
 
   public get renderer(): ThreeCliRenderer {
@@ -180,14 +188,14 @@ export class ThreeRenderable extends Renderable {
 
     const camera = this.engine.getActiveCamera()
     if (camera instanceof PerspectiveCamera) {
-      const aspect = this.getAspectRatio(width, height)
+      const aspect = this.computeDisplayAspectRatio(width, height)
       if (Math.abs(camera.aspect - aspect) < 1e-6) return
       camera.aspect = aspect
       camera.updateProjectionMatrix()
     }
   }
 
-  private getAspectRatio(width: number, height: number): number {
+  private computeDisplayAspectRatio(width: number, height: number): number {
     if (width <= 0 || height <= 0) return 1
 
     const resolution = this.cliRenderer.resolution

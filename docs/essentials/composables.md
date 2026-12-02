@@ -86,6 +86,20 @@ const project = ref('my-app')
 useTitle(() => `${project.value} — dashboard`)
 ```
 
+## Markdown styles
+
+`<Markdown>` needs a `SyntaxStyle`, and that style belongs to the app's renderer. `useSyntaxStyle` builds it from a scope → style map (or a ref or a getter), rebuilds it when the map changes, and frees it on unmount:
+
+```ts
+import { useSyntaxStyle } from 'vue-termui'
+
+const syntaxStyle = useSyntaxStyle({
+  default: { fg: '#e6edf3' },
+  'markup.heading': { fg: '#58a6ff', bold: true },
+})
+// <Markdown :content="source" :syntax-style="syntaxStyle" />
+```
+
 ## Cleanup, for free
 
 Every composable here registers its cleanup on the current [effect scope](https://vuejs.org/api/reactivity-advanced.html#effectscope), which is the component's setup scope. That means listeners and timers are removed when the component unmounts — no manual `onUnmounted` needed. The same is true of `onKeyDown` / `onKeyUp` / `onPaste` ([Handling Input](./input)) and the focus composables ([Focus Management](./focus)).
@@ -99,6 +113,7 @@ Every composable here registers its cleanup on the current [effect scope](https:
 | `useTerminalSize()`             | `{ width, height }` reactive refs                    |
 | `onResize(fn)`                  | Runs `fn(width, height)` on resize; returns remover  |
 | `useTitle(title)`               | Sets the terminal title reactively                   |
+| `useSyntaxStyle(styles)`        | `SyntaxStyle` ref for `<Markdown>`                   |
 | `useExit()`                     | Returns a function that exits the app                |
 | `useRenderer()`                 | The underlying OpenTUI renderer (advanced)           |
 | `useCurrentFocusedElement()`    | Reactive currently focused element ([docs](./focus)) |

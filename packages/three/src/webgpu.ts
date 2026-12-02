@@ -24,13 +24,7 @@ export function loadWebGPU(): Promise<WebGPUModule> {
  */
 export function installBrowserGlobals(): void {
   const g = globalThis as Record<string, unknown>
-  // three's internal Animation loop drives itself with
-  // `self.requestAnimationFrame`; Bun has both globals, Node has neither.
-  // The timers are unref'd so an idle loop never keeps the process alive.
   g.self ??= globalThis
-  g.requestAnimationFrame ??= (callback: (time: number) => void) =>
-    setTimeout(() => callback(performance.now()), 16).unref()
-  g.cancelAnimationFrame ??= (id: NodeJS.Timeout) => clearTimeout(id)
   // three references these WebCodecs/DOM types in unguarded `instanceof`
   // checks (Textures.getSize on VideoFrame for every texture, since 0.180;
   // NodeSampler.setupUV on ImageBitmap). Our images are never such instances,

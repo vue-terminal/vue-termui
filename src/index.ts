@@ -15,6 +15,7 @@ export type { PasteEvent, PasteKind, PasteMetadata } from './composables/paste'
 export { onResize, useTerminalSize, useTitle } from './composables/screen'
 export type { TerminalSize } from './composables/screen'
 export { useInterval, useTimeout } from './composables/timing'
+export { useSyntaxStyle } from './composables/syntax-style'
 export type { RemoveListener } from './utils/types'
 
 export { Box } from './components/Box'

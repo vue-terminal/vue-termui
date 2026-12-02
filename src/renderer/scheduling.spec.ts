@@ -18,22 +18,11 @@ import { useCurrentFocusedElement } from '../composables/focus'
 import type { Renderable } from '@opentui/core'
 import type { TestRendererSetup } from '@opentui/core/testing'
 
-// Regression guard for the "one-keystroke-late" bug.
-//
-// OpenTUI renders on demand: a mutation must call `requestRender()` for the
-// screen to repaint. Several of our node operations relied on OpenTUI's own
-// property setters to do that — but `setElementText` (the lone-string-child
-// path) sets `TextRenderable.content`, whose setter does NOT request a render,
-// and `insert` / `remove` likewise don't. So a reactive change that only
-// touched text content scheduled no render at all and the screen updated only
-// on the *next* incidental render (e.g. the next keystroke).
-//
-// On top of that, OpenTUI coalesces requests behind an `updateScheduled` flag
-// it clears a microtask after the in-flight frame tears down; a render
-// requested synchronously by a key handler (e.g. `focus()`) leaves that flag
-// set across Vue's flush, swallowing the render our mutations request. The fix
-// schedules a single coalesced render in a microtask — after Vue's flush and
-// after that flag clears — so the request always lands.
+// Mutations must repaint in the same tick, including when a key handler also
+// calls an imperative `focus()` (the Sidebar arrow-nav case). OpenTUI < 0.6
+// swallowed renders here; its native scene renderer no longer does. The test
+// renderer never reproduced that bug, so a pty check of the Sidebar is the
+// real guard.
 describe('render scheduling', () => {
   let test: TestRendererSetup
 
@@ -43,39 +32,6 @@ describe('render scheduling', () => {
 
   afterEach(() => {
     test.renderer.destroy()
-  })
-
-  it('schedules a deferred, coalesced render after a batch of mutations', async () => {
-    // OpenTUI requests a render synchronously from most of its setters, but that
-    // request is dropped if a render is already "scheduled" for the current tick
-    // (the case a synchronous `focus()` creates). The fix is an extra render
-    // requested from a microtask — after the flush and after OpenTUI's coalescing
-    // flag clears — so it can never be swallowed. Guard that deferred request and
-    // its coalescing here (the synchronous-only behavior left nothing deferred).
-    const ops = createNodeOps(test.renderer)
-    const box = ops.createElement('tui-box')
-    const text = ops.createElement('tui-text')
-    ops.insert(text, box)
-    ops.insert(box, test.renderer.root)
-    await Promise.resolve()
-    await new Promise<void>((resolve) => process.nextTick(resolve))
-
-    const spy = vi.spyOn(test.renderer, 'requestRender')
-
-    // Several mutations in one synchronous batch (as one Vue flush would apply).
-    ops.setElementText(text, 'hello')
-    ops.patchProp(box, 'backgroundColor', undefined, '#222')
-    const synchronous = spy.mock.calls.length
-
-    await Promise.resolve()
-    await Promise.resolve()
-    const deferred = spy.mock.calls.length - synchronous
-
-    // Exactly one render is queued for the whole batch, and it lands after the
-    // synchronous turn — i.e. after the flush, where it survives coalescing.
-    expect(deferred).toBe(1)
-
-    spy.mockRestore()
   })
 
   it('repaints a reactive text change without a manual render', async () => {

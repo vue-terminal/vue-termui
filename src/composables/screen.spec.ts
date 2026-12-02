@@ -64,7 +64,8 @@ describe('screen composables', () => {
 
   it('useTitle sets the terminal title reactively and clears it on unmount', async () => {
     const test: TestRendererSetup = await createTestRenderer({ width: 20, height: 4 })
-    const setTitle = vi.spyOn(test.renderer, 'setTerminalTitle')
+    // a test renderer has no terminal session, so the real call always throws
+    const setTitle = vi.spyOn(test.renderer, 'setTerminalTitle').mockImplementation(() => {})
     const title = ref('first')
     const app = createTuiApp(
       test.renderer,
@@ -88,5 +89,29 @@ describe('screen composables', () => {
     expect(setTitle).toHaveBeenLastCalledWith('')
 
     test.renderer.destroy()
+  })
+
+  it('useTitle skips the reset when the renderer is destroyed', async () => {
+    const test: TestRendererSetup = await createTestRenderer({ width: 20, height: 4 })
+    const setTitle = vi.spyOn(test.renderer, 'setTerminalTitle').mockImplementation(function (
+      this: typeof test.renderer,
+    ) {
+      if (this.isDestroyed) throw new Error('destroyed')
+    })
+    const app = createTuiApp(
+      test.renderer,
+      defineComponent({
+        setup() {
+          useTitle('app')
+          return () => h('tui-text', null, 'x')
+        },
+      }),
+    )
+    app.mount()
+    await nextTick()
+
+    expect(() => test.renderer.destroy()).not.toThrow()
+    await app.waitUntilExit()
+    expect(setTitle).not.toHaveBeenCalledWith('')
   })
 })

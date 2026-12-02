@@ -129,7 +129,32 @@ describe('ScrollBox', () => {
     expect(scrollBox.scrollTop).toBeGreaterThan(maxScrollTop)
   })
 
-  it('scrollX enables horizontal scrolling (constructor-only option)', async () => {
+  it('toggles horizontal scrolling reactively', async () => {
+    const scrollX = ref(false)
+    render(
+      h(
+        defineComponent({
+          setup: () => () =>
+            h(ScrollBox, { height: 4, width: 10, scrollX: scrollX.value }, () =>
+              h(Box, { width: 40, height: 1 }),
+            ),
+        }),
+      ),
+      test.renderer.root,
+    )
+    await test.renderOnce()
+    const scrollBox = test.renderer.root.getChildren()[0] as ScrollBoxRenderable
+    expect(scrollBox.scrollWidth).toBe(10)
+
+    scrollX.value = true
+    await nextTick()
+    await test.renderOnce()
+    expect(scrollBox.scrollWidth).toBe(40)
+    scrollBox.scrollBy({ x: 5, y: 0 })
+    expect(scrollBox.scrollLeft).toBe(5)
+  })
+
+  it('scrollX enables horizontal scrolling', async () => {
     render(
       h(ScrollBox, { height: 4, width: 10, scrollX: true }, () => h(Box, { width: 40, height: 1 })),
       test.renderer.root,

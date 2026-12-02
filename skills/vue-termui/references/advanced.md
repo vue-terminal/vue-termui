@@ -35,6 +35,7 @@ Functional wrappers such as `Text`, `Newline`, `ProgressBar`, and `Markdown` do 
 
 - `useTerminalSize` updates reactively on resize.
 - `useTitle` restores the title when its scope ends.
+- `useSyntaxStyle` frees its style when its scope ends, and frees the old one after a rebuild.
 - `useInterval`, `useTimeout`, keyboard, resize, paste, and focus composables clean up with the Vue effect scope.
 - `useRenderer` and `useExit` require an active vue-termui app context.
 - Host APIs can be unavailable in containers or sandboxes even when Node exposes

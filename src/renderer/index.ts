@@ -94,9 +94,10 @@ export interface App<T> extends Omit<BaseApp<T>, 'mount'> {
   mount(rootContainer?: Renderable): ReturnType<BaseApp<T>['mount']>
 
   /**
-   * Resolves when the app exits — i.e. when the OpenTUI renderer is destroyed
-   * (Ctrl+C, an exit signal, {@link App.exit} or `renderer.destroy()`). Useful
-   * to keep a launcher process alive until the user quits:
+   * Resolves when the app exits (Ctrl+C, an exit signal, {@link App.exit} or
+   * `renderer.destroy()`) and the terminal is restored, so output written
+   * afterwards lands on the normal screen. Rejects if the output stream fails.
+   * Useful to keep a launcher process alive until the user quits:
    *
    * ```ts
    * const app = await createApp(App)
@@ -174,19 +175,9 @@ export function createTuiApp(
       }
   }
 
-  // `waitUntilExit()` resolves when the renderer is destroyed (Ctrl+C, an exit
-  // signal, `exit()` or a direct `renderer.destroy()`). The promise is created
-  // eagerly so it can be awaited before `mount()`; `once` guarantees a single
-  // resolution even if `destroy` somehow fired twice.
-  let resolveExit: () => void
-  const exitPromise = new Promise<void>((resolve) => {
-    resolveExit = resolve
-  })
-  renderer.once(CliRenderEvents.DESTROY, () => resolveExit())
-
-  // Exiting is just tearing down the renderer; OpenTUI restores the terminal and
-  // emits `destroy`, which resolves `exitPromise` and unmounts the Vue app
-  // (see `mount` below). `destroy()` is itself idempotent.
+  // Exiting is just tearing down the renderer: it emits `destroy`, which
+  // unmounts the Vue app (see `mount` below), then restores the terminal and
+  // settles `renderer.closed`. `destroy()` is idempotent.
   const exit = (): void => renderer.destroy()
   app.provide(exitInjectionKey, exit)
 
@@ -241,7 +232,7 @@ export function createTuiApp(
   }
 
   const tuiApp = app as App<Renderable>
-  tuiApp.waitUntilExit = () => exitPromise
+  tuiApp.waitUntilExit = () => renderer.closed
   tuiApp.exit = exit
   return tuiApp
 }

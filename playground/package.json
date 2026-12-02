@@ -10,7 +10,7 @@
     "play": "pnpm run build && pnpm run start"
   },
   "dependencies": {
-    "@opentui/core": "^0.5.17",
+    "@opentui/core": "^0.9.12",
     "@tresjs/core": "^5.12.0",
     "@vue-termui/three": "workspace:*",
     "shaders": "^3.2.475",

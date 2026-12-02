@@ -1,70 +1,9 @@
 import { onScopeDispose } from '@vue/runtime-core'
 import { useRenderer } from '../renderer/index'
+import type { PasteEvent } from '@opentui/core'
 import type { RemoveListener } from '../utils/types'
 
-/**
- * What kind of payload a paste carried, when the terminal reports it.
- */
-export type PasteKind = 'text' | 'binary' | 'unknown'
-
-/**
- * Extra information some terminals attach to a paste.
- */
-export interface PasteMetadata {
-  /**
-   * MIME type of the pasted payload, e.g. `'text/plain'`.
-   */
-  mimeType?: string
-
-  /**
-   * Whether the payload is text, binary, or undetermined.
-   */
-  kind?: PasteKind
-}
-
-/**
- * A bracketed-paste event, as delivered by OpenTUI. Mirrors the public surface
- * of OpenTUI's internal `PasteEvent` so handlers stay typed without leaking the
- * implementation type.
- */
-export interface PasteEvent {
-  /**
-   * Always `'paste'`; lets one handler discriminate between event kinds.
-   */
-  type: 'paste'
-
-  /**
-   * The pasted payload. Raw bytes, because a paste can carry binary data —
-   * decode it with `decodePasteBytes()` to get a string.
-   */
-  bytes: Uint8Array
-
-  /**
-   * Payload details, when the terminal reports them.
-   */
-  metadata?: PasteMetadata
-
-  /**
-   * Whether {@link preventDefault} was called.
-   */
-  readonly defaultPrevented: boolean
-
-  /**
-   * Whether {@link stopPropagation} was called.
-   */
-  readonly propagationStopped: boolean
-
-  /**
-   * Marks the paste handled so OpenTUI stops propagating it — in particular, so
-   * a focused `Input`/`Textarea` doesn't also insert the text.
-   */
-  preventDefault(): void
-
-  /**
-   * Stops the paste from reaching further handlers.
-   */
-  stopPropagation(): void
-}
+export type { PasteEvent, PasteKind, PasteMetadata } from '@opentui/core'
 
 /**
  * Runs `handler` whenever the user pastes, while the calling component is

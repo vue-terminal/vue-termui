@@ -41,7 +41,7 @@ app.mount() // mounts into the terminal
 
 ### Keeping the process alive
 
-A terminal app should stay running until the user quits. `app.waitUntilExit()` returns a promise that resolves when the app exits (via <kbd>Ctrl</kbd>+<kbd>C</kbd>, an exit signal, or `app.exit()`):
+A terminal app should stay running until the user quits. `app.waitUntilExit()` returns a promise that resolves when the app exits (via <kbd>Ctrl</kbd>+<kbd>C</kbd>, an exit signal, or `app.exit()`) and the terminal is restored, so anything you print afterwards shows on the normal screen:
 
 ```ts
 const app = await createApp(App)
