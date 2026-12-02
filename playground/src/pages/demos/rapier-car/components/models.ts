@@ -67,6 +67,11 @@ class NodeImagePlugin implements GLTFLoaderPlugin {
   }
 }
 
+// GLTFLoader reads `self.URL` to make the image blob URLs. @vue-termui/three
+// installs `self` only when its renderer boots, which can come after the models
+// start loading.
+;(globalThis as { self?: unknown }).self ??= globalThis
+
 const loader = new GLTFLoader().register((parser) => new NodeImagePlugin(parser))
 
 /** Loads a `.glb` from src/assets and returns its scene. */

@@ -14,7 +14,7 @@
 // events never fire.
 import { TresCanvasContext, type TresContext, type TresRenderer } from '@tresjs/core'
 import { onFrame, Three, type ThreeProps, type ThreeRenderable } from '@vue-termui/three'
-import type { Mesh, OrthographicCamera, PerspectiveCamera } from 'three'
+import { PerspectiveCamera, type Mesh, type OrthographicCamera } from 'three'
 import {
   computed,
   getCurrentScope,
@@ -23,6 +23,7 @@ import {
   onScopeDispose,
   shallowRef,
   toRaw,
+  watch,
   type PropType,
 } from 'vue-termui'
 
@@ -138,10 +139,26 @@ function registerInto(callbacks: Set<LoopCallback>) {
 // later), so this lands before any child — even one registering during setup —
 // can reach the untouched hooks.
 onMounted(() => {
-  const loop = context.value?.renderer.loop
-  if (!loop) return
+  if (!context.value) return
+  const { loop } = context.value.renderer
   loop.onBeforeLoop = registerInto(beforeLoopCallbacks)
   loop.onLoop = registerInto(loopCallbacks)
+
+  // Tres adds a default camera on `ready` when the slot has none yet (e.g. it
+  // sits behind <Suspense>), sized from `window.innerWidth`, which a TTY lacks.
+  // Register a stand-in first so Tres skips that, and drop it the same way Tres
+  // drops its own: once the slot's camera arrives.
+  const { cameras, registerCamera, deregisterCamera } = context.value.camera
+  const fallback = new PerspectiveCamera()
+  registerCamera(fallback)
+  const stop = watch(
+    () => cameras.value.length,
+    (count) => {
+      if (count < 2) return
+      deregisterCamera(fallback)
+      stop()
+    },
+  )
 })
 
 let elapsed = 0

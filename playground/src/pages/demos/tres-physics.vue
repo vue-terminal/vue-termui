@@ -217,7 +217,10 @@ onFrame((deltaMs) => {
             >
               <TresMesh cast-shadow>
                 <TresSphereGeometry :args="[1, 24, 16]" />
-                <TresMeshNormalMaterial />
+                <!-- :map="null": three 0.184's shadow pass checks
+                `material.map !== null`, and MeshNormalMaterial has no `map`
+                (undefined), so a shadow caster without it throws in TSL -->
+                <TresMeshNormalMaterial :map="null" />
               </TresMesh>
             </RigidBody>
             <RigidBody
@@ -230,7 +233,7 @@ onFrame((deltaMs) => {
             >
               <TresMesh cast-shadow receive-shadow>
                 <TresBoxGeometry :args="[1.4, 1.4, 1.4]" />
-                <TresMeshNormalMaterial />
+                <TresMeshNormalMaterial :map="null" />
               </TresMesh>
             </RigidBody>
           </Physics>
