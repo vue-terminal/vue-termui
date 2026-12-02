@@ -90,11 +90,7 @@ export interface PageCase {
   backgroundShare: [min: number, max: number]
 }
 
-/**
- * Renders `page` and checks its 3D viewport looks like a scene. Import the page
- * statically in the spec: Rapier pages warm up their wasm at import time, which
- * must happen before the test terminal is created.
- */
+/** Renders `page` and checks its 3D viewport looks like a scene. */
 export function describeThreePage({
   name,
   page,
@@ -139,7 +135,7 @@ export function describeThreePage({
         expect(share).toBeLessThanOrEqual(max)
       } finally {
         app.unmount()
-        test.renderer.destroy()
+        await test.dispose()
       }
     })
   })

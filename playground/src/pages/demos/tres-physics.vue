@@ -12,11 +12,6 @@
 // (crates dropped from 10 units up tunnel straight through it), and the bodies
 // are positioned on the <RigidBody> instead of the mesh so each body spins
 // around its own center.
-//
-// ../../rapier-init runs Rapier's solver once before the terminal renderer
-// boots, which it has to (see that module) — importing it here is what makes
-// this page work at all.
-import '../../rapier-init'
 import { Physics, RigidBody, type ExposedRigidBody } from '@tresjs/rapier'
 import { onFrame, RGBA, type ThreeRenderable } from '@vue-termui/three'
 import { Spherical, Vector3, type PerspectiveCamera } from 'three'

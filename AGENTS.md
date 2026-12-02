@@ -301,9 +301,12 @@ Bun lacks it and fails ESM validation at load time).
   area" warning. Requires the single
   `@vue/runtime-core` instance (Tres imports `vue`, which shares the same
   runtime-core in dev-external and bundled builds — slot vnodes cross renderer
-  boundaries). Caveats: no `window` → `@vueuse` `useRafFn` never starts, so
-  Tres's own loop and `useLoop` are dead (animate with `onFrame`); pointer
-  events never fire. Tres tags compile as custom elements via the playground
+  boundaries). No `window` (OpenTUI ≥ 0.6 installs none) → `@vueuse`
+  `useRafFn` never starts, so `TresTerminal` drives Tres's `useLoop` hooks
+  (and `@tresjs/rapier`'s `<Physics>`) from `onFrame`, and registers a
+  stand-in camera so Tres never builds its `window`-sized default one;
+  pointer events never fire. Rapier needs no warmup on OpenTUI 0.9 (the
+  `world.step()` trap after `createCliRenderer` on 0.5 no longer reproduces). Tres tags compile as custom elements via the playground
   vite config's `isCustomElement` (whitelist real components: `TresCanvas`,
   `TresCanvasContext`, `TresTerminal`). Don't grab Tres objects with
   `useTemplateRef` — its dev-only readonly proxy blocks per-frame mutation

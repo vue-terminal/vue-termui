@@ -472,8 +472,8 @@ importers:
   playground:
     dependencies:
       '@dimforge/rapier3d-compat':
-        specifier: 0.19.3
-        version: 0.19.3
+        specifier: ^0.20.0
+        version: 0.20.0
       '@kmamal/sdl':
         specifier: ^0.11.13
         version: 0.11.13
@@ -484,8 +484,8 @@ importers:
         specifier: ^5.12.0
         version: 5.12.0(three@0.184.0)(vue@3.5.46(typescript@6.0.3))
       '@tresjs/rapier':
-        specifier: ^1.0.1
-        version: 1.0.1(@tresjs/core@5.12.0(three@0.184.0)(vue@3.5.46(typescript@6.0.3)))(three@0.184.0)(vue@3.5.46(typescript@6.0.3))
+        specifier: ^1.5.0
+        version: 1.5.0(@tresjs/core@5.12.0(three@0.184.0)(vue@3.5.46(typescript@6.0.3)))(three@0.184.0)(vue@3.5.46(typescript@6.0.3))
       '@vue-termui/three':
         specifier: workspace:*
         version: link:../packages/three
@@ -746,8 +746,8 @@ packages:
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
 
-  '@dimforge/rapier3d-compat@0.19.3':
-    resolution: {integrity: sha512-mMVdSj1PRTT108s9Swbu2GQOmHbn8kbJANRV5xfczL3s0T4vkgZAuoMRgvBzQcHanpKusbC0ZJj6z3mC3aj3vg==}
+  '@dimforge/rapier3d-compat@0.20.0':
+    resolution: {integrity: sha512-X4W9pJBdGRX5CO3c/gUNjBFEFG2fn4nYxp9k8STdBDaLa0/w5XTW2ArpayS+9jGFojTi3uFSOWAElCd4rkpekA==}
 
   '@docsearch/css@4.7.1':
     resolution: {integrity: sha512-AsMPnbNmVLDNjhtgfq4ZRskNvWR8vuK6riEegHp3kjBFtxbmTWPzZ5s1FJ04SGr2D0ZXglueUNISsV2sDgV6Jw==}
@@ -1437,8 +1437,8 @@ packages:
       three: '>=0.133'
       vue: '>=3.4'
 
-  '@tresjs/rapier@1.0.1':
-    resolution: {integrity: sha512-NXBix8Lq+K+wfZFVRNRt2jtJyVwnqVbzDd9OQoJXgIW+hUd7ku8UBSL0MtVYglkyl1RDsQg7wh3i7mfsxz4iYQ==}
+  '@tresjs/rapier@1.5.0':
+    resolution: {integrity: sha512-TG5GjPaeocV4OMo2nJuFROOmLxLVvbzmOUqlA6ZUI1p7KLp3diQyoEn09X0yrCzd0NxP0C2tvKWmglVzsv+iTQ==}
     peerDependencies:
       '@tresjs/core': ^5.3.2
       three: '>=0.169'
@@ -1494,9 +1494,6 @@ packages:
 
   '@types/unist@3.0.3':
     resolution: {integrity: sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q==}
-
-  '@types/web-bluetooth@0.0.21':
-    resolution: {integrity: sha512-oIQLCGWtcFZy2JW77j9k8nHzAOpqMHLQejDA48XXMWH6tjCQHz5RCFz1bzsmROyL6PUm+LLnUiI4BCn221inxA==}
 
   '@types/web-bluetooth@0.0.22':
     resolution: {integrity: sha512-4O7kU0Ut0irZvFyk3EvgDrzFYBQI80Puhkb65I7eV6WTZX4iOo5zoDrEfjDBRB7x5Stz31csoHO4hAjSiRTALw==}
@@ -1668,11 +1665,6 @@ packages:
       vue:
         optional: true
 
-  '@vueuse/core@14.4.0':
-    resolution: {integrity: sha512-X4WHz1HlCzCBoYXesUkifzzWBAcZgXG8Fi5iNPQg/epdzOB3gu8Fawj3hvuwYR1nGcXGnvxwYYcUC/71++svtQ==}
-    peerDependencies:
-      vue: ^3.5.0
-
   '@vueuse/core@15.1.0':
     resolution: {integrity: sha512-OuZ5ecLw/sikX0HFjlJM/p/PkfL0567Ntfov9G0jYlw92QqZpPVikZOoB1Mpe4unZ+7E/QQ+uFpEgAjj2FYRbw==}
     engines: {node: '>=22'}
@@ -1722,17 +1714,9 @@ packages:
       universal-cookie:
         optional: true
 
-  '@vueuse/metadata@14.4.0':
-    resolution: {integrity: sha512-swx/255R6JyHZFJhx845iz5CRWDZdCfvkZOpACWc5+c5WHcG24mv8gUT1WIdFQaHt6dq79rvILd9QnCWiyVm9g==}
-
   '@vueuse/metadata@15.1.0':
     resolution: {integrity: sha512-yHKFelRTdQdp7vdjXXEw68Wh9v8OgyxWm1v1aHbGM6Z4qbqHhB6QgB8MTNB76pZYh22wPeALCdr8qjShlxPBHA==}
     engines: {node: '>=22'}
-
-  '@vueuse/shared@14.4.0':
-    resolution: {integrity: sha512-JRgY90Sz8DDtPMsaDflvPMp9xYk69JZAmbuDvAquUVXKr2gEjqtzGNTTthLfckH0BzBqvnu31gb4a8TGLRe79g==}
-    peerDependencies:
-      vue: ^3.5.0
 
   '@vueuse/shared@15.1.0':
     resolution: {integrity: sha512-JAbQLO+vOULt8MPR4oRbvstBuztTTMIX4LOfCGeBvp9JSgj5OppZDing3gKDrmlyUQvYYFSPIX4dxkfJgdsxWQ==}
@@ -3425,7 +3409,7 @@ snapshots:
 
   '@dimforge/rapier3d-compat@0.12.0': {}
 
-  '@dimforge/rapier3d-compat@0.19.3': {}
+  '@dimforge/rapier3d-compat@0.20.0': {}
 
   '@docsearch/css@4.7.1': {}
 
@@ -4073,11 +4057,11 @@ snapshots:
       three: 0.184.0
       vue: 3.5.46(typescript@6.0.3)
 
-  '@tresjs/rapier@1.0.1(@tresjs/core@5.12.0(three@0.184.0)(vue@3.5.46(typescript@6.0.3)))(three@0.184.0)(vue@3.5.46(typescript@6.0.3))':
+  '@tresjs/rapier@1.5.0(@tresjs/core@5.12.0(three@0.184.0)(vue@3.5.46(typescript@6.0.3)))(three@0.184.0)(vue@3.5.46(typescript@6.0.3))':
     dependencies:
-      '@dimforge/rapier3d-compat': 0.19.3
+      '@dimforge/rapier3d-compat': 0.20.0
       '@tresjs/core': 5.12.0(three@0.184.0)(vue@3.5.46(typescript@6.0.3))
-      '@vueuse/core': 14.4.0(vue@3.5.46(typescript@6.0.3))
+      '@vueuse/core': 15.1.0(vue@3.5.46(typescript@6.0.3))
       three: 0.184.0
       vue: 3.5.46(typescript@6.0.3)
 
@@ -4135,8 +4119,6 @@ snapshots:
       meshoptimizer: 1.1.1
 
   '@types/unist@3.0.3': {}
-
-  '@types/web-bluetooth@0.0.21': {}
 
   '@types/web-bluetooth@0.0.22': {}
 
@@ -4365,13 +4347,6 @@ snapshots:
       typescript: 6.0.3
       vue: 3.5.46(typescript@6.0.3)
 
-  '@vueuse/core@14.4.0(vue@3.5.46(typescript@6.0.3))':
-    dependencies:
-      '@types/web-bluetooth': 0.0.21
-      '@vueuse/metadata': 14.4.0
-      '@vueuse/shared': 14.4.0(vue@3.5.46(typescript@6.0.3))
-      vue: 3.5.46(typescript@6.0.3)
-
   '@vueuse/core@15.1.0(vue@3.5.46(typescript@6.0.3))':
     dependencies:
       '@types/web-bluetooth': 0.0.22
@@ -4387,13 +4362,7 @@ snapshots:
     optionalDependencies:
       focus-trap: 8.2.6
 
-  '@vueuse/metadata@14.4.0': {}
-
   '@vueuse/metadata@15.1.0': {}
-
-  '@vueuse/shared@14.4.0(vue@3.5.46(typescript@6.0.3))':
-    dependencies:
-      vue: 3.5.46(typescript@6.0.3)
 
   '@vueuse/shared@15.1.0(vue@3.5.46(typescript@6.0.3))':
     dependencies:

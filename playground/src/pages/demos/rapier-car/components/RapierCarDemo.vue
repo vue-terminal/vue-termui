@@ -15,11 +15,6 @@
 // one with the demo's GLTF models and one with the primitive stand-ins (see
 // ./models). `modelStyle` is provided to the scene rather than passed down,
 // since three components deep in the tree each pick their own model up.
-//
-// ../../../../rapier-init runs Rapier's solver once before the terminal renderer
-// boots, which it has to (see that module) — importing it here is what makes
-// this page work at all.
-import '../../../../rapier-init'
 import { Physics } from '@tresjs/rapier'
 import {
   onFrame,
