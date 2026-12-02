@@ -7,7 +7,7 @@ export default defineConfig({
   sourcemap: true,
   dts: {
     enabled: true,
-    oxc: true,
+    generator: 'oxc',
   },
   // sets package.json "exports" field to the generated files
   exports: true,

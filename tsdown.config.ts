@@ -26,7 +26,7 @@ const commonOptions = {
     // bit harder but makes the generation way faster. Disable if you can't
     // explicitely type all exported values.
     // See https://github.com/microsoft/TypeScript/issues/58944#issuecomment-4213203205
-    oxc: true,
+    generator: 'oxc',
   },
   // sets package.json "exports" field to the generated files
   exports: true,

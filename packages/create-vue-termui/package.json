@@ -43,7 +43,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "tsdown": "^0.22.14"
+    "tsdown": "^0.23.7"
   },
   "engines": {
     "node": ">=26.3.0"
