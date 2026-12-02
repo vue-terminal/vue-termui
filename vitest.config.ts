@@ -3,6 +3,8 @@ import Vue from '@vitejs/plugin-vue'
 
 export default defineConfig({
   test: {
+    // inline projects extend this root config
+    environment: 'node',
     coverage: {
       enabled: true,
       provider: 'v8',
@@ -17,7 +19,6 @@ export default defineConfig({
         test: {
           name: 'core',
           include: ['src/**/*.{test,spec}.ts'],
-          environment: 'node',
           typecheck: {
             enabled: true,
           },
@@ -27,7 +28,6 @@ export default defineConfig({
         test: {
           name: 'three',
           include: ['packages/three/src/**/*.{test,spec}.ts'],
-          environment: 'node',
           typecheck: {
             enabled: true,
           },
@@ -38,7 +38,6 @@ export default defineConfig({
         test: {
           name: 'session-player',
           include: ['session-player/src/**/*.{test,spec}.ts'],
-          environment: 'node',
         },
       },
     ],
