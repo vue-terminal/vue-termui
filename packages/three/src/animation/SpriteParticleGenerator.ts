@@ -18,8 +18,7 @@ import {
   floor,
   mod,
 } from 'three/tsl'
-import { MeshBasicNodeMaterial, NodeMaterial, type Node } from 'three/webgpu'
-import type { ShaderNodeObject } from 'three/tsl'
+import { MeshBasicNodeMaterial, NodeMaterial, type Node, type UniformNode } from 'three/webgpu'
 import type { SpriteResource, InstanceManager } from '../SpriteResourceManager'
 
 export interface ParticleEffectParameters {
@@ -75,10 +74,10 @@ export class SpriteParticleGenerator {
   private angularVelAttribute: THREE.InstancedBufferAttribute | null = null // [angVelX, angVelY, angVelZ, lifespan]
   private scaleDataAttribute: THREE.InstancedBufferAttribute | null = null // [initialScale, scaleMin, scaleMax, randomSeed]
 
-  private timeUniform: ReturnType<typeof uniform<number>>
-  private gravityUniform: ReturnType<typeof uniform<THREE.Vector3>>
-  private animationUniform: ReturnType<typeof uniform<THREE.Vector4>> // [frameDuration, animNumFrames, loop, animFrameOffset]
-  private sheetNumFramesUniform: ReturnType<typeof uniform<number>>
+  private timeUniform: UniformNode<'float', number>
+  private gravityUniform: UniformNode<'vec3', THREE.Vector3>
+  private animationUniform: UniformNode<'vec4', THREE.Vector4> // [frameDuration, animNumFrames, loop, animFrameOffset]
+  private sheetNumFramesUniform: UniformNode<'float', number>
 
   private particleSlots: ParticleSlot[] = []
   private currentTime: number = 0
@@ -171,10 +170,10 @@ export class SpriteParticleGenerator {
   }
 
   private _createGPUMaterial(materialFactory: () => NodeMaterial): NodeMaterial {
-    const a_particleData = bufferAttribute(this.particleDataAttribute!)
-    const a_velocity = bufferAttribute(this.velocityAttribute!)
-    const a_angularVel = bufferAttribute(this.angularVelAttribute!)
-    const a_scaleData = bufferAttribute(this.scaleDataAttribute!)
+    const a_particleData = bufferAttribute<'vec4'>(this.particleDataAttribute!)
+    const a_velocity = bufferAttribute<'vec4'>(this.velocityAttribute!)
+    const a_angularVel = bufferAttribute<'vec4'>(this.angularVelAttribute!)
+    const a_scaleData = bufferAttribute<'vec4'>(this.scaleDataAttribute!)
 
     const origin = vec3(a_particleData.x, a_particleData.y, a_particleData.z)
     const spawnTime = a_particleData.w
@@ -209,7 +208,7 @@ export class SpriteParticleGenerator {
 
     // @types/three types mat3() only for 9 numbers or a single node, but the
     // runtime builds a JoinNode from 9 node args. Widen the signature to match.
-    const mat3n = mat3 as unknown as (...args: Node[]) => ShaderNodeObject<Node>
+    const mat3n = mat3 as unknown as (...args: Node[]) => Node<'mat3'>
     const rotationMatrix = mat3n(
       cosY.mul(cosZ),
       cosY.mul(sinZ).negate(),
@@ -233,7 +232,7 @@ export class SpriteParticleGenerator {
     const scaledPosition = rotatedVertexPosition.mul(currentScale)
     const finalPosition = scaledPosition.add(currentPosition)
 
-    let opacity: ShaderNodeObject<Node> = float(1.0)
+    let opacity: Node<'float'> = float(1.0)
     if (this.baseConfig.fadeOut) {
       const fadeStart = float(0.7)
       const fadeProgress = max(

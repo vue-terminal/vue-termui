@@ -1,3 +1,4 @@
+import { scheduler } from 'node:timers/promises'
 import { registerBunFfiHooks } from './ffi/register'
 
 /** The bun-webgpu module, loaded through the bun:ffi shim on Node. */
@@ -25,11 +26,11 @@ export function loadWebGPU(): Promise<WebGPUModule> {
 export function installBrowserGlobals(): void {
   const g = globalThis as Record<string, unknown>
   g.self ??= globalThis
-  // three references these WebCodecs/DOM types in unguarded `instanceof`
-  // checks (Textures.getSize on VideoFrame for every texture, since 0.180;
-  // NodeSampler.setupUV on ImageBitmap). Our images are never such instances,
-  // so empty-class stubs make the checks resolve to false instead of throwing.
-  g.VideoFrame ??= class VideoFrame {}
+  // three's async shader builds yield with `self.scheduler.yield()` and fall
+  // back to a global `requestAnimationFrame`, which Node lacks
+  g.scheduler ??= scheduler
+  // NodeSampler.setupUV has an unguarded `instanceof ImageBitmap` (behind
+  // `builder.isFlipY()`); ours never are, so the check resolves to false
   g.ImageBitmap ??= class ImageBitmap {}
 }
 

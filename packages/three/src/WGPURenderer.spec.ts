@@ -1,7 +1,15 @@
 // @vitest-environment node
 import { OptimizedBuffer, RGBA } from '@opentui/core'
 import { createTestRenderer, type TestRendererSetup } from '@opentui/core/testing'
-import { Scene } from 'three'
+import {
+  BoxGeometry,
+  DataTexture,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  RGBAFormat,
+  Scene,
+} from 'three'
 import { describe, expect, it } from 'vitest'
 import { ThreeCliRenderer } from './WGPURenderer'
 
@@ -49,6 +57,63 @@ describe.skipIf(process.env.CI)('ThreeCliRenderer', () => {
       test.renderer.destroy()
     },
   )
+
+  it('draws a mesh over the clear color', { timeout: 30_000 }, async () => {
+    const test = await createTestRenderer({ width: 16, height: 8 })
+    const engine = new ThreeCliRenderer(test.renderer, {
+      width: 16,
+      height: 8,
+      mode: 'none',
+      backgroundColor: RED,
+    })
+    await engine.init()
+    const camera = new PerspectiveCamera(60, 2, 0.1, 100)
+    camera.position.set(0, 0, 3)
+    engine.setActiveCamera(camera)
+    const scene = new Scene()
+    // fills the view
+    scene.add(new Mesh(new BoxGeometry(8, 8, 1), new MeshBasicMaterial({ color: 0x00_00_ff })))
+
+    const buffer = ownedBuffer(test)
+    await engine.drawScene(scene, buffer, 0)
+
+    const { fg } = cells(buffer)
+    const center = (4 * 16 + 8) * 4
+    expect(fg[center]!).toBeLessThan(25)
+    expect(fg[center + 2]!).toBeGreaterThan(230)
+
+    engine.destroy()
+    test.renderer.destroy()
+  })
+
+  it('draws a textured mesh', { timeout: 30_000 }, async () => {
+    const test = await createTestRenderer({ width: 16, height: 8 })
+    const engine = new ThreeCliRenderer(test.renderer, {
+      width: 16,
+      height: 8,
+      mode: 'none',
+      backgroundColor: RED,
+    })
+    await engine.init()
+    const camera = new PerspectiveCamera(60, 2, 0.1, 100)
+    camera.position.set(0, 0, 3)
+    engine.setActiveCamera(camera)
+    const map = new DataTexture(new Uint8Array([0, 255, 0, 255]), 1, 1, RGBAFormat)
+    map.needsUpdate = true
+    const scene = new Scene()
+    scene.add(new Mesh(new BoxGeometry(8, 8, 1), new MeshBasicMaterial({ map })))
+
+    const buffer = ownedBuffer(test)
+    await engine.drawScene(scene, buffer, 0)
+
+    const { fg } = cells(buffer)
+    const center = (4 * 16 + 8) * 4
+    expect(fg[center]!).toBeLessThan(25)
+    expect(fg[center + 1]!).toBeGreaterThan(230)
+
+    engine.destroy()
+    test.renderer.destroy()
+  })
 
   it(
     'renders through the GPU supersampling compute path by default',
@@ -161,6 +226,9 @@ describe.skipIf(process.env.CI)('ThreeCliRenderer', () => {
         backgroundColor: RED,
       })
       await engine.init()
+      const buffer = ownedBuffer(test)
+      // three acquires the canvas context (and our readback buffer) lazily
+      await engine.drawScene(new Scene(), buffer, 0)
 
       // keypress-style toggle lands while mapAsync is pending; it must not
       // destroy the buffer under the mapping (WGPU aborts the map otherwise)
@@ -173,7 +241,6 @@ describe.skipIf(process.env.CI)('ThreeCliRenderer', () => {
         return pending
       }
 
-      const buffer = ownedBuffer(test)
       await expect(engine.drawScene(new Scene(), buffer, 0)).resolves.toBeUndefined()
       // next frame renders through the new mode with the replacement buffer
       await engine.drawScene(new Scene(), buffer, 0)
