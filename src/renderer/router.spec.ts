@@ -12,8 +12,14 @@ describe('vue-router integration', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { path: '/', component: () => h('tui-text', null, 'home page') },
-        { path: '/about', component: () => h('tui-text', null, 'about page') },
+        {
+          path: '/',
+          component: defineComponent({ render: () => h('tui-text', null, 'home page') }),
+        },
+        {
+          path: '/about',
+          component: defineComponent({ render: () => h('tui-text', null, 'about page') }),
+        },
       ],
     })
     const errors: unknown[] = []
