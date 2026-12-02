@@ -118,7 +118,7 @@ describe('Text', () => {
     await test.renderOnce()
 
     const frame = test.captureCharFrame()
-    expect(frame).toContain('components rendered by @vue-termui/three')
+    expect(frame).toContain('rendered by @vue-termui/three')
     expect(frame).toContain('Space: toggle spin (on) · C: cycle color')
   })
 })
