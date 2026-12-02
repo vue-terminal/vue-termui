@@ -3,7 +3,7 @@
   "semi": false,
   "printWidth": 100,
   "trailingComma": "all",
-  "experimentalSortPackageJson": false,
+  "sortPackageJson": false,
   "singleQuote": true,
   "ignorePatterns": ["pnpm-lock.yaml", "old/"],
 }

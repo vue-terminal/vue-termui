@@ -83,7 +83,7 @@
     "conventional-changelog-angular": "^9.4.0",
     "happy-dom": "^20.14.6",
     "lint-staged": "^17.6.3",
-    "oxfmt": "^0.59.0",
+    "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "oxlint-plugin-posva": "^0.0.2",
     "semver": "^7.8.6",
