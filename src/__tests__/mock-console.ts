@@ -15,8 +15,11 @@ interface CustomMatchers<R = unknown> {
 }
 
 declare module 'vitest' {
-  interface Assertion<T = any> extends CustomMatchers<T> {}
-  interface AsymmetricMatchersContaining extends CustomMatchers {}
+  // vitest's Assertion and asymmetric matchers both extend Matchers
+  interface Matchers<
+    R extends void | Promise<void> = void | Promise<void>,
+    T = unknown,
+  > extends CustomMatchers<R> {}
 }
 
 function createMockConsoleMethod(method: 'warn' | 'error') {

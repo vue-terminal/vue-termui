@@ -29,8 +29,8 @@ already passes `--experimental-ffi`.
 Tests that build a renderer (e.g. `@opentui/core/testing`'s `createTestRenderer`)
 also need FFI, so `test:cov` / `dev` set `NODE_OPTIONS=--experimental-ffi`
 (vitest's `poolOptions.forks.execArgv` did **not** propagate the flag to workers;
-`NODE_OPTIONS` does). Such specs run under the `node` environment via a
-`// @vitest-environment node` header (the suite default is `happy-dom`).
+`NODE_OPTIONS` does). The suite runs under the `node` environment (root
+`vitest.config.ts`, which inline projects extend).
 
 ## Important
 
