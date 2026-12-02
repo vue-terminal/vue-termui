@@ -34,6 +34,7 @@ function loadSdl(): Promise<SdlModule | null> {
 export function useSdlController(): ShallowRef<Controller | null> {
   const controller = shallowRef<Controller | null>(null)
   let disposed = false
+  let removeListeners: (() => void) | undefined
 
   void loadSdl().then((sdl) => {
     if (!sdl || disposed) return
@@ -45,17 +46,25 @@ export function useSdlController(): ShallowRef<Controller | null> {
       // than guess which raw button is "A"
       controller.value = device ? sdl.controller.openDevice(device) : null
     }
-
-    open()
-    sdl.controller.on('deviceAdd', open)
-    sdl.controller.on('deviceRemove', () => {
+    const reopen = () => {
       if (controller.value?.closed) controller.value = null
       open()
-    })
+    }
+
+    open()
+    // While any listener exists SDL polls on a ref'd interval, which keeps the
+    // process alive after the app exits
+    sdl.controller.on('deviceAdd', open)
+    sdl.controller.on('deviceRemove', reopen)
+    removeListeners = () => {
+      sdl.controller.off('deviceAdd', open)
+      sdl.controller.off('deviceRemove', reopen)
+    }
   })
 
   onScopeDispose(() => {
     disposed = true
+    removeListeners?.()
     if (controller.value && !controller.value.closed) controller.value.close()
     controller.value = null
   })
