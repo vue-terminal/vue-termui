@@ -229,7 +229,10 @@ Bun lacks it and fails ESM validation at load time).
   `--experimental-ffi`) and resolve its platform package's `.ts` entry (which
   Node refuses to load from node_modules) to the native dylib path. Pointer
   model: Bun pointers are numbers, node:ffi's are bigints — the shim converts
-  at every boundary. `setupWebGPU()` installs `navigator.gpu` and the `GPU*`
+  at every boundary. Mirror Bun's signatures exactly: three ≥ 0.184 uploads
+  uniform ranges via `writeBuffer(…, dataOffset, size)`, which reaches
+  `ptr(buffer, byteOffset)` — an ignored offset garbles every camera/material
+  uniform. `setupWebGPU()` installs `navigator.gpu` and the `GPU*`
   constructors. Three's internal `Animation` loop is bound to the
   `CliRenderer`'s `requestAnimationFrame` (as upstream does), so there is no
   global rAF polyfill; three's async shader builds yield through Node's native

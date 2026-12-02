@@ -86,6 +86,38 @@ describe.skipIf(process.env.CI)('ThreeCliRenderer', () => {
     test.renderer.destroy()
   })
 
+  it('projects a mesh through the camera', { timeout: 30_000 }, async () => {
+    const test = await createTestRenderer({ width: 32, height: 16 })
+    const engine = new ThreeCliRenderer(test.renderer, {
+      width: 32,
+      height: 16,
+      mode: 'none',
+      backgroundColor: RED,
+    })
+    await engine.init()
+    const camera = new PerspectiveCamera(60, 2, 0.1, 100)
+    camera.position.set(0, 0, 10)
+    engine.setActiveCamera(camera)
+    const scene = new Scene()
+    scene.add(new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: 0x00_00_ff })))
+
+    const buffer = ownedBuffer(test)
+    await engine.drawScene(scene, buffer, 0)
+
+    const { fg } = cells(buffer)
+    const blueCells = Array.from({ length: 32 * 16 }, (_, i) => fg[i * 4 + 2]!).filter(
+      (blue) => blue > 230,
+    )
+    // 1 unit at distance 9.5 spans ~1/11 of the view height: ~3 of 512 cells
+    expect(blueCells.length).toBeGreaterThan(0)
+    expect(blueCells.length).toBeLessThan(16)
+    const center = (8 * 32 + 16) * 4
+    expect(fg[center + 2]!).toBeGreaterThan(230)
+
+    engine.destroy()
+    test.renderer.destroy()
+  })
+
   it('draws a textured mesh', { timeout: 30_000 }, async () => {
     const test = await createTestRenderer({ width: 16, height: 8 })
     const engine = new ThreeCliRenderer(test.renderer, {
