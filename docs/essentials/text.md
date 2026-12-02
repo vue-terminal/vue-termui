@@ -22,6 +22,10 @@ Set the foreground with `fg` and the background with `bg`. Colors accept hex str
 <Text fg="#0b0b0b" bg="#42b883">dark on green</Text>
 ```
 
+::: tip Colors look different in your terminal?
+Vue TermUI sends hex colors as exact 24-bit (truecolor) values. Some terminals change them before they show them. For example, they map text colors to the nearest color of the theme palette, or they change colors to increase contrast. Then the same app looks different with each theme. If your colors do not match the values that you set, turn off these options in the terminal settings. In Rex, these options are _Use theme palette_ and _Improve text contrast_.
+:::
+
 ## Attributes
 
 Boolean props toggle the standard terminal text styles. They combine freely:
