@@ -8,6 +8,7 @@ export default defineConfig({
       routesFolder: 'src/pages',
       importMode: 'sync',
       dts: 'typed-router.d.ts',
+      caseSensitive: true,
     }),
     vueTermui(),
   ],
