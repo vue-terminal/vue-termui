@@ -17,6 +17,7 @@ pnpm lint:fix                              # oxlint with auto-fix
 pnpm test:types                            # tsc type checking
 pnpm --filter playground dev               # run the playground (OpenTUI)
 pnpm --filter playground play              # build + run; pass a route: node dist/main.js /demos/fractal
+NODE_OPTIONS=--experimental-ffi pnpm exec vitest run --project playground  # 3D page e2e (local GPU)
 ```
 
 ## Runtime
@@ -55,6 +56,14 @@ Doc comments: say what a thing is _for_, not how it works — short and stable o
   It imports **only** from `vue-termui` (no direct `@opentui/core` or `vue`);
   3D pages may also import `@vue-termui/three`, `three` and `@tresjs/core`
   (see the TresJS bullet in the three section).
+- `playground/e2e/` holds end-to-end specs of the 3D pages (project
+  `playground`, config `playground/vitest.config.ts`, which reuses the app's
+  vite config). Each mounts a real page with `createTuiApp` into an
+  `@opentui/core/testing` renderer — through the **built** `vue-termui` /
+  `@vue-termui/three` dist, like the app, so rebuild them first — renders real
+  GPU frames and checks the viewport cells (color count + background share), and
+  fails on any logged error. One file per page: vitest isolates files, and a
+  shared worker would leak globals (`self`) between pages. Skipped on CI.
 - `old/` holds the previous monorepo, kept for reference while migrating.
 
 ### Custom renderer (`src/renderer/`)
@@ -292,9 +301,12 @@ Bun lacks it and fails ESM validation at load time).
   area" warning. Requires the single
   `@vue/runtime-core` instance (Tres imports `vue`, which shares the same
   runtime-core in dev-external and bundled builds — slot vnodes cross renderer
-  boundaries). Caveats: no `window` → `@vueuse` `useRafFn` never starts, so
-  Tres's own loop and `useLoop` are dead (animate with `onFrame`); pointer
-  events never fire. Tres tags compile as custom elements via the playground
+  boundaries). No `window` (OpenTUI ≥ 0.6 installs none) → `@vueuse`
+  `useRafFn` never starts, so `TresTerminal` drives Tres's `useLoop` hooks
+  (and `@tresjs/rapier`'s `<Physics>`) from `onFrame`, and registers a
+  stand-in camera so Tres never builds its `window`-sized default one;
+  pointer events never fire. Rapier needs no warmup on OpenTUI 0.9 (the
+  `world.step()` trap after `createCliRenderer` on 0.5 no longer reproduces). Tres tags compile as custom elements via the playground
   vite config's `isCustomElement` (whitelist real components: `TresCanvas`,
   `TresCanvasContext`, `TresTerminal`). Don't grab Tres objects with
   `useTemplateRef` — its dev-only readonly proxy blocks per-frame mutation

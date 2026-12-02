@@ -33,6 +33,7 @@ export default defineConfig({
           },
         },
       },
+      'playground/vitest.config.ts',
       {
         plugins: [Vue()],
         test: {
