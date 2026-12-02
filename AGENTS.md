@@ -67,16 +67,20 @@ Doc comments: say what a thing is _for_, not how it works — short and stable o
   `text` → `TextRenderable`, `input` → `InputRenderable`, `select` →
   `SelectRenderable`. A lone string child of `<text>` goes through the
   `setElementText` fast path (`.content =`); array/interpolated text uses
-  `TextNodeRenderable`. Comments are invisible `BoxRenderable` anchors.
-- **Text nodes only belong inside `<text>`.** OpenTUI's `Box.add` requires a
-  layout node (`getLayoutNode`), which `TextNodeRenderable` lacks. But Vue creates
+  `TextNodeRenderable`. Comments are invisible `Renderable` anchors.
+- **Text nodes only belong inside `<text>`.** OpenTUI's `add()`/`insertBefore()`
+  accept only a `Renderable`, which `TextNodeRenderable` is not. But Vue creates
   Fragment boundary anchors as empty text nodes and inserts them into the
   container — so `v-for`, multi-root components and `<RouterView>` put text nodes
-  inside a `<box>`. `nodeOps` therefore substitutes an invisible, out-of-flow
-  `BoxRenderable` anchor for any text node placed in a non-`<text>` parent, and
+  inside a `<box>`. `nodeOps` therefore substitutes an invisible
+  `Renderable` anchor for any text node placed in a non-`<text>` parent, and
   maps between the text node and its stand-in (per-app `WeakMap`s) for
-  `insert`/`remove`/`parentNode`/`nextSibling`. Without this, any `v-for` throws
-  `getLayoutNode is not a function`.
+  `insert`/`remove`/`parentNode`/`nextSibling`, and `getRootNode()` (DOM compat,
+  vue-router's `RouterView` calls it).
+- Mutations need no extra `requestRender()`: OpenTUI ≥ 0.6 repaints them in the
+  same tick, including after an imperative `focus()` in a key handler (0.5
+  swallowed that render; pty-check the playground Sidebar arrow nav if this
+  regresses — the test renderer never reproduced it).
 - `@opentui/core` is a private dependency — never re-exported.
 - `vue-termui` **re-exports `@vue/runtime-core`** so apps get `h`,
   `defineComponent`, `ref`, etc. from the _same_ runtime-core instance the
@@ -189,17 +193,16 @@ Wrapping an OpenTUI renderable (e.g. `TabSelect`, done as the template). Don't r
   `source` deliberately blanks the image). Like every renderable it has **no
   intrinsic size**: without `width`/`height` or a flex rule it paints nothing.
   GIFs show their first frame only.
-- `Link` / `TextTransform` are NOT ported yet — they need TextNode-with-link/
-  transform support threaded through `nodeOps` (text-node children don't carry
-  per-node link/style). Tracked in `todos.json` (phase 7).
+- `Link` / `TextTransform` are NOT ported yet. `TextNodeRenderable` has a
+  `link` since OpenTUI 0.9, which unblocks `Link`. Tracked in `todos.json`
+  (phase 7).
 
 ### Composables (`src/composables/`)
 
 Thin reactive wrappers over the renderer; all clean up via `onScopeDispose`.
 
 - `onKeyDown`/`onKeyUp` over `renderer.keyInput` (`keypress`/`keyrelease`). The
-  public `KeyEvent` type is defined locally — OpenTUI's `KeyEvent` is **not**
-  exported from the package root. Mouse has no global stream: use per-element
+  `KeyEvent`/`PasteEvent` are OpenTUI's types, re-exported. Mouse has no global stream: use per-element
   `onMouse*` props (forwarded natively by `Box`).
 - `onResize`/`useTerminalSize` (dims read live off `renderer.width/height`),
   `useTitle` (`setTerminalTitle`, reset on unmount).

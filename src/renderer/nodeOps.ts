@@ -3,6 +3,7 @@ import {
   BoxRenderable,
   ImageRenderable,
   InputRenderable,
+  type MarkdownOptions,
   MarkdownRenderable,
   Renderable,
   type RenderContext,
@@ -14,7 +15,6 @@ import {
   TextRenderable,
 } from '@opentui/core'
 import type { RendererOptions } from '@vue/runtime-core'
-import { propToOptionalBoolean } from '../components/utils'
 import { installDomEventCompat } from './dom-events'
 import { installDomNodeCompat, STAND_IN } from './dom-nodes'
 
@@ -89,36 +89,9 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
     return anchor
   }
 
-  // OpenTUI renders on demand and coalesces requests behind an internal
-  // `updateScheduled` flag it only clears a microtask *after* the in-flight
-  // frame finishes. Vue applies its mutations during an async flush (a
-  // microtask); when a key handler also triggers an imperative render in the
-  // same tick (e.g. `focus()`, which calls `requestRender` synchronously), that
-  // frame is scheduled on `process.nextTick` and runs *before* Vue's flush,
-  // leaving `updateScheduled` set across the whole flush. The `requestRender`
-  // calls OpenTUI's own setters make for our mutations are then swallowed, and
-  // the screen only catches up on the *next* render — the classic
-  // one-keystroke-late bug (see the Sidebar arrow-nav demo).
-  //
-  // So in addition to whatever OpenTUI requests synchronously, schedule one
-  // coalesced render per flush in a microtask. It runs after Vue's flush *and*
-  // after OpenTUI clears `updateScheduled`, so the request always lands and the
-  // tree's final state is painted in the same tick it changed.
-  let renderQueued = false
-  const scheduleRender = (): void => {
-    if (renderQueued) return
-    renderQueued = true
-    queueMicrotask(() => {
-      renderQueued = false
-      ctx.requestRender()
-    })
-  }
-
   return {
-    createElement(tag, _namespace, _isCustomizedBuiltIn, props) {
-      // NOTE: props are ignored here because Vue calls patchProp sync right
-      // after — except for `<tui-markdown>`, whose renderable *requires* a
-      // `syntaxStyle` at construction (it cannot be patched in later).
+    createElement(tag) {
+      // props are set by the patchProp calls Vue makes right after
       switch (tag) {
         case 'tui-box':
           return new BoxRenderable(ctx, {})
@@ -135,27 +108,10 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
         case 'tui-image':
           return new ImageRenderable(ctx, {})
         case 'tui-scroll-box':
-          // `scrollX`/`scrollY` are constructor-only: they pick the content's
-          // min/max size constraints and have no setters, so they must be read
-          // here instead of riding the patchProp path. `undefined` keeps the
-          // renderable's defaults (`scrollX: false`, `scrollY: true`).
-          return new ScrollBoxRenderable(ctx, {
-            scrollX: propToOptionalBoolean(props?.scrollX),
-            scrollY: propToOptionalBoolean(props?.scrollY),
-          })
-        case 'tui-markdown': {
-          // `MarkdownRenderable` requires a `syntaxStyle` up front, so read it
-          // from the props here rather than deferring to patchProp. The
-          // `<Markdown>` component declares it required; a bare `<tui-markdown>`
-          // without one is a usage error we surface eagerly.
-          const syntaxStyle = props?.syntaxStyle
-          if (!syntaxStyle) {
-            throw new Error(
-              '[vue-termui] <Markdown> requires a `syntaxStyle` prop. Build one with `useSyntaxStyle(...)`.',
-            )
-          }
-          return new MarkdownRenderable(ctx, { syntaxStyle })
-        }
+          return new ScrollBoxRenderable(ctx, {})
+        case 'tui-markdown':
+          // typed as required, but `<Markdown>` patches `syntaxStyle` in
+          return new MarkdownRenderable(ctx, {} as MarkdownOptions)
         default:
           throw new Error(`[vue-termui] Unknown element type: <${tag}>`)
       }
@@ -177,7 +133,6 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
     setText(node, text) {
       if (node instanceof TextNodeRenderable) {
         node.children = [text]
-        scheduleRender()
       } else {
         console.warn(`[vue-termui] setText called on non-text node: ${node.constructor.name}`)
       }
@@ -186,7 +141,6 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
     setElementText(el, text) {
       if (el instanceof TextRenderable) {
         el.content = text
-        scheduleRender()
       } else {
         console.warn(`[vue-termui] setElementText called on non-text node: ${el.constructor.name}`)
       }
@@ -222,7 +176,6 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
       } else {
         parent.add(node as Renderable)
       }
-      scheduleRender()
     },
 
     remove(child) {
@@ -230,7 +183,6 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
       // remove is only called to the root component being destroyed
       // so we need to destroy the whole tree recursively
       node.destroyRecursively()
-      scheduleRender()
     },
 
     parentNode(node) {
@@ -264,7 +216,6 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
             }
           : nextValue
       ;(el as unknown as Record<string, unknown>)[key] = value
-      scheduleRender()
     },
   }
 }

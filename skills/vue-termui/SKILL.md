@@ -166,7 +166,7 @@ These native OpenTUI props are only relevant to custom rendering or animation:
 | `renderBefore`, `renderAfter` | `(buffer, deltaTime) => void` | Draw immediately before or after the box.                                    |
 | `enableLayout`                | `boolean`                     | Present in OpenTUI's public option type; `false` throws. Do not use it.      |
 
-Put layout siblings in a `Box`. Give `ScrollBox` a width, height, or flex constraint so it has a viewport. Its `scrollX` and `scrollY` options are constructor-only; change a `:key` to remount when they must change.
+Put layout siblings in a `Box`. Give `ScrollBox` a width, height, or flex constraint so it has a viewport. Its `scrollX` and `scrollY` props are reactive.
 
 ## Text
 

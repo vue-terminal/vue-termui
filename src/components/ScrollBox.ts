@@ -15,28 +15,8 @@ import {
  * `ScrollBoxOptions` (all `Box` layout props plus `stickyScroll`,
  * `viewportCulling`, `scrollbarOptions`, …), which fall through to the
  * underlying renderable.
- *
- * `scrollX`/`scrollY` are redeclared because OpenTUI only reads them at
- * construction time (they fix the content's min/max size constraints and have
- * no setters), so they are **not reactive** — remount with a `:key` to change
- * them.
  */
-export interface ScrollBoxProps
-  extends Omit<ScrollBoxOptions, 'scrollX' | 'scrollY'>, RenderableEventProps {
-  /**
-   * Enable horizontal scrolling. Not reactive (constructor-only in OpenTUI).
-   *
-   * @default false
-   */
-  scrollX?: boolean
-
-  /**
-   * Enable vertical scrolling. Not reactive (constructor-only in OpenTUI).
-   *
-   * @default true
-   */
-  scrollY?: boolean
-}
+export interface ScrollBoxProps extends ScrollBoxOptions, RenderableEventProps {}
 
 /**
  * The terminal element behind {@link ScrollBox}, as exposed by template refs
@@ -101,7 +81,6 @@ export const ScrollBox: TuiComponent<ScrollBoxProps, ScrollBoxElement> = defineC
           ...attrs,
           // Coerce and forward each optional boolean only when set, so an unset
           // prop keeps the renderable's own default (see `optionalBooleanProps`).
-          // `scrollX`/`scrollY` are consumed by `createElement`, not patched in.
           ...optionalBooleanProps(props, [
             'scrollX',
             'scrollY',

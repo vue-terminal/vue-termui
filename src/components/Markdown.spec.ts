@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { MarkdownRenderable, SyntaxStyle } from '@opentui/core'
 import { createTestRenderer } from '@opentui/core/testing'
-import { createRenderer, h, nextTick, ref } from '@vue/runtime-core'
+import { createRenderer, defineComponent, h, nextTick, ref, shallowRef } from '@vue/runtime-core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createNodeOps } from '../renderer/nodeOps'
 import { Markdown } from './Markdown'
@@ -40,16 +40,23 @@ describe('Markdown', () => {
     expect(md.content).toBe('# Title')
   })
 
-  it('requires a syntax style at creation', () => {
-    const nodeOps = createNodeOps(test.renderer)
-    // The renderable requires a `syntaxStyle`, so the host element cannot be
-    // created without one — fail loudly instead of silently seeding a default.
-    expect(() => nodeOps.createElement('tui-markdown', undefined, undefined, null)).toThrow(
-      /syntaxStyle/i,
+  it('swaps the syntax style reactively', async () => {
+    const style = shallowRef(syntaxStyle)
+    render(
+      h(
+        defineComponent({
+          setup: () => () => h(Markdown, { content: '# Title', syntaxStyle: style.value }),
+        }),
+      ),
+      test.renderer.root,
     )
-    expect(() =>
-      nodeOps.createElement('tui-markdown', undefined, undefined, { syntaxStyle }),
-    ).not.toThrow()
+    const custom = SyntaxStyle.fromStyles({ default: { fg: '#42b883' } }, test.renderer.nativeScene)
+    style.value = custom
+    await nextTick()
+    await test.renderOnce()
+
+    expect(mounted().syntaxStyle).toBe(custom)
+    expect(test.captureCharFrame()).toContain('Title')
   })
 
   it('forwards a custom syntax style', () => {

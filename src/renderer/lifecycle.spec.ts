@@ -31,6 +31,23 @@ describe('app lifecycle', () => {
     expect(exited).toBe(true)
   })
 
+  it('resolves waitUntilExit() only once the terminal is restored', async () => {
+    const test: TestRendererSetup = await createTestRenderer({ width: 20, height: 4 })
+    const app = createTuiApp(
+      test.renderer,
+      defineComponent({ render: () => h('tui-text', null, 'hi') }),
+    )
+    app.mount()
+    let closed = false
+    void test.renderer.closed.then(() => {
+      closed = true
+    })
+
+    test.renderer.destroy()
+    await app.waitUntilExit()
+    expect(closed).toBe(true)
+  })
+
   it('resolves immediately if the renderer is already destroyed', async () => {
     const test: TestRendererSetup = await createTestRenderer({ width: 20, height: 4 })
     const app = createTuiApp(
