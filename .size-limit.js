@@ -1,6 +1,6 @@
 // Measure vue-termui's own footprint. `@opentui/core` is a heavy native
-// terminal renderer that ships `with { type: 'file' }` asset imports esbuild
-// can't bundle, so it's treated as external like `vue`. `platform: 'node'`
+// terminal renderer that ships `with { type: 'file' }` asset imports the
+// bundler can't handle, so it's treated as external like `vue`. `platform: 'node'`
 // keeps Node builtins (events, node:fs/promises, …) external too.
 const nodePlatform = (config) => {
   config.platform = 'node'
@@ -15,13 +15,13 @@ export default [
     path: 'src/index.ts',
     import: '*',
     ignore,
-    modifyEsbuildConfig: nodePlatform,
+    modifyRolldownConfig: nodePlatform,
   },
   {
     name: 'everything from dist',
     path: 'dist/index.mjs',
     import: '*',
     ignore,
-    modifyEsbuildConfig: nodePlatform,
+    modifyRolldownConfig: nodePlatform,
   },
 ]
