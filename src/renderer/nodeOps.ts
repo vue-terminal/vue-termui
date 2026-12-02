@@ -1,11 +1,10 @@
 import {
   type BaseRenderable,
-  VRenderable,
   BoxRenderable,
   ImageRenderable,
   InputRenderable,
   MarkdownRenderable,
-  type Renderable,
+  Renderable,
   type RenderContext,
   ScrollBoxRenderable,
   SelectRenderable,
@@ -25,9 +24,9 @@ import { installDomNodeCompat, STAND_IN } from './dom-nodes'
  *
  * @internal
  */
-class AnchorRenderable extends VRenderable {
+class AnchorRenderable extends Renderable {
   constructor(ctx: RenderContext) {
-    super(ctx, { visible: false, live: false, render: () => {} })
+    super(ctx, { visible: false })
   }
 }
 
@@ -152,7 +151,7 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
           const syntaxStyle = props?.syntaxStyle
           if (!syntaxStyle) {
             throw new Error(
-              '[vue-termui] <Markdown> requires a `syntaxStyle` prop. Build one with `SyntaxStyle.fromStyles(...)`.',
+              '[vue-termui] <Markdown> requires a `syntaxStyle` prop. Build one with `useSyntaxStyle(...)`.',
             )
           }
           return new MarkdownRenderable(ctx, { syntaxStyle })
@@ -216,10 +215,12 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
           ? layoutStandIn(child)
           : child
       const before = anchor ? treeNode(anchor) : null
+      // `<tui-text>` narrows these to text children; the stand-in above keeps
+      // that invariant at runtime.
       if (before) {
-        parent.insertBefore(node, before)
+        parent.insertBefore(node as Renderable, before as Renderable)
       } else {
-        parent.add(node)
+        parent.add(node as Renderable)
       }
       scheduleRender()
     },

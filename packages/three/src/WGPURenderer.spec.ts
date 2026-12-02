@@ -1,12 +1,21 @@
 // @vitest-environment node
-import { RGBA } from '@opentui/core'
-import { createTestRenderer } from '@opentui/core/testing'
+import { OptimizedBuffer, RGBA } from '@opentui/core'
+import { createTestRenderer, type TestRendererSetup } from '@opentui/core/testing'
 import { Scene } from 'three'
 import { describe, expect, it } from 'vitest'
 import { ThreeCliRenderer } from './WGPURenderer'
 
 // OptimizedBuffer fg/bg hold 4 entries per cell with 0-255 channel values
 const RED = RGBA.fromValues(1, 0, 0, 1)
+
+// drawing into the renderer's own buffers needs an active frame
+const ownedBuffer = ({ renderer }: TestRendererSetup): OptimizedBuffer =>
+  OptimizedBuffer.create(renderer.width, renderer.height, renderer.widthMethod, {
+    owner: renderer.nativeScene,
+  })
+
+const cells = (buffer: OptimizedBuffer) =>
+  buffer.withBuffers(({ char, fg, bg }) => ({ char: char.slice(), fg: fg.slice(), bg: bg.slice() }))
 
 // GPU-less CI runners are unreliable for real device creation: Dawn falls
 // back past Vulkan (VK_ERROR_INCOMPATIBLE_DRIVER) and node:ffi's experimental
@@ -28,10 +37,10 @@ describe.skipIf(process.env.CI)('ThreeCliRenderer', () => {
       })
       await engine.init()
 
-      const buffer = test.renderer.nextRenderBuffer
+      const buffer = ownedBuffer(test)
       await engine.drawScene(new Scene(), buffer, 0)
 
-      const { char, fg } = buffer.buffers
+      const { char, fg } = cells(buffer)
       expect(String.fromCodePoint(char[0]!)).toBe('█')
       expect(fg[0]!).toBeGreaterThan(230)
       expect(fg[1]!).toBeLessThan(25)
@@ -53,10 +62,10 @@ describe.skipIf(process.env.CI)('ThreeCliRenderer', () => {
       })
       await engine.init()
 
-      const buffer = test.renderer.nextRenderBuffer
+      const buffer = ownedBuffer(test)
       await engine.drawScene(new Scene(), buffer, 0)
 
-      const { bg } = buffer.buffers
+      const { bg } = cells(buffer)
       expect(bg[0]!).toBeGreaterThan(230)
       expect(bg[1]!).toBeLessThan(25)
 
@@ -78,10 +87,10 @@ describe.skipIf(process.env.CI)('ThreeCliRenderer', () => {
       })
       await engine.init()
 
-      const buffer = test.renderer.nextRenderBuffer
+      const buffer = ownedBuffer(test)
       await engine.drawScene(new Scene(), buffer, 0)
 
-      const { char, fg, bg } = buffer.buffers
+      const { char, fg, bg } = cells(buffer)
       // red clear: luminance 0.2126 lands on index 2 of the default ramp
       expect(String.fromCodePoint(char[0]!)).toBe(':')
       // hue is brightness-normalized into fg; density comes from the glyph
@@ -115,10 +124,10 @@ describe.skipIf(process.env.CI)('ThreeCliRenderer', () => {
     await engine.init()
     expect(engine.getMode().ascii.style).toBe('shape')
 
-    const buffer = test.renderer.nextRenderBuffer
+    const buffer = ownedBuffer(test)
     await engine.drawScene(new Scene(), buffer, 0)
 
-    const { char, fg, bg } = buffer.buffers
+    const { char, fg, bg } = cells(buffer)
     // a uniform red clear has the same sampling vector in every cell, so
     // every cell picks the same printable ASCII glyph (which one depends on
     // the coverage table), with the hue normalized into fg
@@ -164,7 +173,7 @@ describe.skipIf(process.env.CI)('ThreeCliRenderer', () => {
         return pending
       }
 
-      const buffer = test.renderer.nextRenderBuffer
+      const buffer = ownedBuffer(test)
       await expect(engine.drawScene(new Scene(), buffer, 0)).resolves.toBeUndefined()
       // next frame renders through the new mode with the replacement buffer
       await engine.drawScene(new Scene(), buffer, 0)
@@ -180,10 +189,50 @@ describe.skipIf(process.env.CI)('ThreeCliRenderer', () => {
     await engine.init()
 
     engine.setSize(24, 12)
-    const buffer = test.renderer.nextRenderBuffer
+    const buffer = ownedBuffer(test)
     await engine.drawScene(new Scene(), buffer, 0)
 
     engine.destroy()
     test.renderer.destroy()
   })
+
+  it.each(['absent', 'readonly'] as const)(
+    'drives the three animation loop through the CLI renderer with %s browser globals',
+    { timeout: 30_000 },
+    async (globals) => {
+      const names = ['requestAnimationFrame', 'cancelAnimationFrame'] as const
+      const original = names.map((name) => Object.getOwnPropertyDescriptor(globalThis, name))
+      const test = await createTestRenderer({ width: 8, height: 4 })
+      try {
+        for (const name of names) {
+          if (globals === 'absent') {
+            Reflect.deleteProperty(globalThis, name)
+          } else {
+            Object.defineProperty(globalThis, name, {
+              configurable: true,
+              writable: false,
+              value: () => expect.fail(`three must not call global ${name}`),
+            })
+          }
+        }
+        const descriptors = names.map((name) => Object.getOwnPropertyDescriptor(globalThis, name))
+
+        const engine = new ThreeCliRenderer(test.renderer, { width: 8, height: 4, mode: 'none' })
+        await engine.init()
+        await test.renderOnce()
+        engine.destroy()
+
+        expect(names.map((name) => Object.getOwnPropertyDescriptor(globalThis, name))).toEqual(
+          descriptors,
+        )
+      } finally {
+        for (const [index, name] of names.entries()) {
+          const descriptor = original[index]
+          if (descriptor) Object.defineProperty(globalThis, name, descriptor)
+          else Reflect.deleteProperty(globalThis, name)
+        }
+        test.renderer.destroy()
+      }
+    },
+  )
 })

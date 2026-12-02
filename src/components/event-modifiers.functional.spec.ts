@@ -322,7 +322,7 @@ describe('renderable components forward key events', () => {
 
   beforeEach(async () => {
     test = await createTestRenderer({ width: 40, height: 10, kittyKeyboard: true })
-    syntaxStyle = SyntaxStyle.fromStyles({ default: { fg: '#e6edf3' } })
+    syntaxStyle = SyntaxStyle.fromStyles({ default: { fg: '#e6edf3' } }, test.renderer.nativeScene)
   })
 
   afterEach(() => {

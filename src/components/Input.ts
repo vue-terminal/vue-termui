@@ -19,7 +19,7 @@ import {
  * options (`placeholder`, `maxLength`, `textColor`, …), which fall through to
  * the underlying renderable; the extra props below drive `v-model` and focus.
  */
-export interface InputProps extends Omit<InputRenderableOptions, 'onSubmit'>, RenderableEventProps {
+export interface InputProps extends InputRenderableOptions, RenderableEventProps {
   /**
    * Current text value. Use with `v-model`.
    */
@@ -58,10 +58,8 @@ export type InputElement = InputRenderable
  * Single-line text input mapping to OpenTUI's `InputRenderable`. Supports
  * `v-model` for the text value.
  *
- * There is deliberately no `submit`/Enter event: submission is a form concept,
- * not an input one, and OpenTUI's `InputRenderable` never fires the `onSubmit`
- * it inherits from `TextareaRenderable`. To react to Enter, use the keyboard
- * composable (`onKeyDown((key) => key.name === 'return' && …)`).
+ * Pressing Enter emits `enter` with the value (only once it reaches
+ * `minLength`). There is deliberately no `submit`: that is a form concept.
  *
  * @example
  * ```vue

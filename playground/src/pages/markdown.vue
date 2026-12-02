@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { Box, computed, Markdown, onKeyDown, ref, SyntaxStyle } from 'vue-termui'
+import { Box, computed, Markdown, onKeyDown, ref, useSyntaxStyle } from 'vue-termui'
 import { markdownThemes } from '../markdown-themes'
 
 // `syntaxStyle` is required — build one from a theme map (see markdown-themes.ts
 // for copy-paste presets).
-const syntaxStyle = SyntaxStyle.fromStyles(markdownThemes[0]!.styles)
+const syntaxStyle = useSyntaxStyle(markdownThemes[0]!.styles)
 
 // Bump a counter on space to show that `content` is fully reactive — the block
 // re-renders whenever the string changes.

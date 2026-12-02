@@ -10,11 +10,11 @@ import {
   ref,
   ScrollBox,
   shallowRef,
-  SyntaxStyle,
   Text,
   Textarea,
   useExit,
   useRenderer,
+  useSyntaxStyle,
   useTerminalSize,
   type MouseEvent,
   type ScrollBoxElement,
@@ -86,7 +86,7 @@ const columnScrollers = new Map<number, ScrollBoxElement>()
 const exit = useExit()
 const renderer = useRenderer()
 const { width, height } = useTerminalSize()
-const markdownStyle = SyntaxStyle.fromStyles({
+const markdownStyle = useSyntaxStyle({
   default: { fg: '#e6edf3' },
   'markup.heading': { fg: '#58a6ff', bold: true },
   'markup.heading.1': { fg: '#58a6ff', bold: true },

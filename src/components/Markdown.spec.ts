@@ -25,7 +25,7 @@ describe('Markdown', () => {
   beforeEach(async () => {
     test = await createTestRenderer({ width: 40, height: 12 })
     render = createRenderer(createNodeOps(test.renderer)).render
-    syntaxStyle = SyntaxStyle.fromStyles({ default: { fg: '#e6edf3' } })
+    syntaxStyle = SyntaxStyle.fromStyles({ default: { fg: '#e6edf3' } }, test.renderer.nativeScene)
   })
 
   afterEach(() => {
@@ -53,7 +53,7 @@ describe('Markdown', () => {
   })
 
   it('forwards a custom syntax style', () => {
-    const custom = SyntaxStyle.fromStyles({ default: { fg: '#42b883' } })
+    const custom = SyntaxStyle.fromStyles({ default: { fg: '#42b883' } }, test.renderer.nativeScene)
     render(h(Markdown, { content: '# Title', syntaxStyle: custom }), test.renderer.root)
     expect(mounted().syntaxStyle).toBe(custom)
   })

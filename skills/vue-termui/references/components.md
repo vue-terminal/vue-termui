@@ -4,7 +4,7 @@ Import these components and their supporting types from `vue-termui`.
 
 ## Markdown
 
-`Markdown` renders terminal Markdown with syntax highlighting. Pass Markdown source through `content` and the required `SyntaxStyle` through `syntaxStyle`. Build the style with `SyntaxStyle.fromStyles`; headings, lists, emphasis, code fences, tables, and links use it. Set `:conceal="false"` to show Markdown markers.
+`Markdown` renders terminal Markdown with syntax highlighting. Pass Markdown source through `content` and the required `SyntaxStyle` through `syntaxStyle`. Build the style with `useSyntaxStyle(styles)` (a map or a getter; it is rebuilt on change and freed on unmount); headings, lists, emphasis, code fences, tables, and links use it. Set `:conceal="false"` to show Markdown markers.
 
 It is a functional wrapper and does not expose a component instance. Use normal layout props to constrain long content or place it in a `ScrollBox` when it needs a viewport.
 

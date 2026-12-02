@@ -159,12 +159,12 @@ All handlers receive the native event. Keyboard and paste handlers only run whil
 
 These native OpenTUI props are only relevant to custom rendering or animation:
 
-| Props                         | Values                        | What they do                                                                                |
-| ----------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `buffered`                    | `boolean`                     | Render through a box-sized offscreen buffer. Set it when the box is created.                |
-| `live`                        | `boolean`                     | Keep the renderer's live loop active for continuous updates.                                |
-| `renderBefore`, `renderAfter` | `(buffer, deltaTime) => void` | Draw immediately before or after the box.                                                   |
-| `enableLayout`                | `boolean`                     | Present in OpenTUI's public option type but currently has no runtime effect. Do not use it. |
+| Props                         | Values                        | What they do                                                                 |
+| ----------------------------- | ----------------------------- | ---------------------------------------------------------------------------- |
+| `buffered`                    | `boolean`                     | Render through a box-sized offscreen buffer. Set it when the box is created. |
+| `live`                        | `boolean`                     | Keep the renderer's live loop active for continuous updates.                 |
+| `renderBefore`, `renderAfter` | `(buffer, deltaTime) => void` | Draw immediately before or after the box.                                    |
+| `enableLayout`                | `boolean`                     | Present in OpenTUI's public option type; `false` throws. Do not use it.      |
 
 Put layout siblings in a `Box`. Give `ScrollBox` a width, height, or flex constraint so it has a viewport. Its `scrollX` and `scrollY` options are constructor-only; change a `:key` to remount when they must change.
 

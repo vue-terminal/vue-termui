@@ -27,4 +27,25 @@ describe('ThreeRenderable', () => {
     renderable.destroy()
     test.renderer.destroy()
   })
+
+  it("keeps the layout aspect ratio separate from the camera's", async () => {
+    const test = await createTestRenderer({ width: 40, height: 10 })
+    const camera = new PerspectiveCamera()
+    const renderable = new ThreeRenderable(test.renderer, {
+      width: 12,
+      height: 3,
+      aspectRatio: 3,
+      camera,
+    })
+    test.renderer.root.add(renderable)
+
+    expect(renderable.getAspectRatio()).toBe(3)
+    expect(renderable.aspectRatio).toBe(2)
+    expect(camera.aspect).toBe(2)
+    renderable.aspectRatio = null
+    expect(renderable.getAspectRatio()).toBeNaN()
+
+    renderable.destroy()
+    test.renderer.destroy()
+  })
 })

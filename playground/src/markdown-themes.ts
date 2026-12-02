@@ -4,7 +4,7 @@ import type { StyleDefinitionInput } from 'vue-termui'
  * Example markdown syntax themes for the playground.
  *
  * These are *not* part of the vue-termui API — a theme is just a map of token
- * scopes to styles that you hand to `SyntaxStyle.fromStyles(...)` and pass to
+ * scopes to styles that you hand to `useSyntaxStyle(...)` and pass to
  * `<Markdown :syntax-style="...">`. Copy any of these into your own app and
  * tweak the colors. The scope names (`markup.*` for markdown structure,
  * `keyword`/`string`/… for fenced-code syntax) are shared across all themes.
@@ -15,7 +15,7 @@ export interface MarkdownTheme {
   fg: string
   /** Base background, passed as `<Markdown :bg>` (panels/code blocks). */
   bg: string
-  /** Token scope → style map for `SyntaxStyle.fromStyles(...)`. */
+  /** Token scope → style map for `useSyntaxStyle(...)`. */
   styles: Record<string, StyleDefinitionInput>
 }
 

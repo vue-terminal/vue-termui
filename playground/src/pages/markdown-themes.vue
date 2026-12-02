@@ -1,16 +1,16 @@
 <script setup lang="ts">
 // Themes are *examples*, not part of vue-termui: a theme is just a scope→style
-// map fed to `SyntaxStyle.fromStyles(...)` and passed to `<Markdown>` via the
+// map fed to `useSyntaxStyle(...)` and passed to `<Markdown>` via the
 // `syntaxStyle` prop. Press `T` to cycle through the presets in
 // `../markdown-themes`.
-import { Box, computed, Markdown, onKeyDown, ref, SyntaxStyle, Text } from 'vue-termui'
+import { Box, computed, Markdown, onKeyDown, ref, Text, useSyntaxStyle } from 'vue-termui'
 import { markdownThemes } from '../markdown-themes'
 
 const index = ref(0)
 const theme = computed(() => markdownThemes[index.value]!)
 
-// Rebuild the SyntaxStyle whenever the selected theme changes.
-const syntaxStyle = computed(() => SyntaxStyle.fromStyles(theme.value.styles))
+// Rebuilt whenever the selected theme changes.
+const syntaxStyle = useSyntaxStyle(() => theme.value.styles)
 
 onKeyDown((key) => {
   if (key.name === 't') index.value = (index.value + 1) % markdownThemes.length
@@ -27,7 +27,7 @@ Press **T** to cycle themes. A theme is just a \`SyntaxStyle\` you pass to the
 - Fenced blocks pick up per-language colors
 
 \`\`\`ts
-import { Markdown, SyntaxStyle } from 'vue-termui'
+import { Markdown, useSyntaxStyle } from 'vue-termui'
 
 const answer: number = 42
 function greet(name: string) {

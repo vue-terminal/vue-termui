@@ -168,10 +168,10 @@ Wrapping an OpenTUI renderable (e.g. `TabSelect`, done as the template). Don't r
   updates doesn't double-wire.
 - **Consume the event payload**, don't re-query — OpenTUI emits it
   (`selectionChanged`/`itemSelected` → `(index, option)`).
-- **`Omit` OpenTUI options you don't honor**: leaked/dead ones (`Input` omits the
-  `onSubmit` it inherits from Textarea but never fires) and ones you manage
-  yourself (`Select` omits `options`/`selectedIndex`). Don't invent semantics —
-  `Input` has **no** submit event (a form concept); react to Enter via `onKeyDown`.
+- **`Omit` OpenTUI options you don't honor**: leaked/dead ones and ones you
+  manage yourself (`Select` omits `options`/`selectedIndex`). Don't invent
+  semantics — `Input` has **no** submit event (a form concept); it re-emits
+  OpenTUI's native `enter` (gated by `minLength`).
 - `Textarea` (`TextareaRenderable`) is a multi-line editor: `modelValue` **seeds**
   the buffer via the renderable's one-time `initialValue` setter (so it rides the
   prop path yet never clobbers cursor/undo on reassignment — an editor owns its
@@ -226,9 +226,10 @@ Bun lacks it and fails ESM validation at load time).
   `--experimental-ffi`) and resolve its platform package's `.ts` entry (which
   Node refuses to load from node_modules) to the native dylib path. Pointer
   model: Bun pointers are numbers, node:ffi's are bigints — the shim converts
-  at every boundary. `setupWebGPU()` installs `navigator.gpu`, the `GPU*`
-  constructors and a `requestAnimationFrame` polyfill (three's internal
-  `Animation` loop needs it).
+  at every boundary. `setupWebGPU()` installs `navigator.gpu` and the `GPU*`
+  constructors. Three's internal `Animation` loop is bound to the
+  `CliRenderer`'s `requestAnimationFrame` (as upstream does), so there is no
+  global rAF polyfill.
 - **Ports** (keep close to upstream for diffability): `canvas.ts` (CLICanvas +
   supersampling, WGSL inlined as a TS template), `WGPURenderer.ts`
   (ThreeCliRenderer), `ThreeRenderable.ts`, `TextureUtils`/`SpriteUtils`/
