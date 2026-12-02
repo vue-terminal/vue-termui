@@ -14,6 +14,7 @@ export default defineConfig({
       // Vite wraps in a browser-only `__vitePreload` helper.
       importMode: 'sync',
       dts: 'typed-router.d.ts',
+      caseSensitive: true,
     }),
     vueTermui({
       vue: {
