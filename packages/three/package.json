@@ -47,7 +47,7 @@
   "dependencies": {
     "@opentui/core": "^0.9.12",
     "bun-webgpu": "0.1.7",
-    "jimp": "1.6.1"
+    "jimp": "2.2.2"
   },
   "peerDependencies": {
     "three": "^0.184.0",
