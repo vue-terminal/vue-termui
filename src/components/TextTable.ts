@@ -193,10 +193,7 @@ export const TextTable: TuiComponent<TextTableProps, TextTableRenderable> = defi
 
     onMounted(() => {
       const el = table.value
-      if (!el) return
-
-      // Common Renderable events + autofocus on mount
-      setupRenderableEvents(el, emit, props)
+      if (el) setupRenderableEvents(el, emit, props)
     })
 
     // Previous slot-built content, so unchanged cells keep their identity
@@ -251,14 +248,9 @@ function flattenSlotVNodes(children: VNodeArrayChildren | undefined, out: VNode[
  * the result is normalized into an array.
  */
 function defaultSlotChildren(vnode: VNode): VNodeArrayChildren {
-  const { children } = vnode
-  if (children && typeof children === 'object' && !Array.isArray(children)) {
-    const slot = (children as { default?: () => unknown }).default
-    const value = slot ? slot() : undefined
-    if (value == null) return []
-    return (Array.isArray(value) ? value : [value]) as VNodeArrayChildren
-  }
-  return []
+  const slots = vnode.children as { default?: () => unknown } | null
+  const value = typeof slots === 'object' && !Array.isArray(slots) ? slots?.default?.() : null
+  return value == null ? [] : ((Array.isArray(value) ? value : [value]) as VNodeArrayChildren)
 }
 
 /**
@@ -324,21 +316,25 @@ interface ResolvedTableStyle {
 
 const NO_STYLE: ResolvedTableStyle = { fg: undefined, bg: undefined, attributes: 0 }
 
+const STYLE_FLAGS = [
+  'bold',
+  'dim',
+  'italic',
+  'underline',
+  'blink',
+  'inverse',
+  'strikethrough',
+] as const
+
 function resolveStyleProps(vnode: VNode): ResolvedTableStyle {
   const props = (vnode.props ?? {}) as TableStyleProps
+  const flags: Partial<Record<(typeof STYLE_FLAGS)[number], boolean>> = {}
+  // bare attributes (`<TableCell bold>`) arrive as ''
+  for (const flag of STYLE_FLAGS) flags[flag] = props[flag] != null && props[flag] !== false
   return {
     fg: props.fg != null ? parseColor(props.fg) : undefined,
     bg: props.bg != null ? parseColor(props.bg) : undefined,
-    attributes: createTextAttributes({
-      // coerce bare attributes (`<TableCell bold>` arrives as '')
-      bold: props.bold != null && props.bold !== false,
-      dim: props.dim != null && props.dim !== false,
-      italic: props.italic != null && props.italic !== false,
-      underline: props.underline != null && props.underline !== false,
-      blink: props.blink != null && props.blink !== false,
-      inverse: props.inverse != null && props.inverse !== false,
-      strikethrough: props.strikethrough != null && props.strikethrough !== false,
-    }),
+    attributes: createTextAttributes(flags),
   }
 }
 
@@ -384,9 +380,8 @@ function cellToChunks(vnode: VNode, rowStyle: ResolvedTableStyle): TextChunk[] {
 
 /**
  * Compiles `<TableRow>`/`<TableCell>` slot vnodes into OpenTUI's
- * `TextTableContent` matrix, reusing the previous render's cell and row arrays
- * when their chunks are unchanged so `TextTableRenderable`'s reference-based
- * cell diff only rebuilds what changed.
+ * `TextTableContent` matrix, reusing the previous render's unchanged cells so
+ * `TextTableRenderable`'s reference-based cell diff only rebuilds what changed.
  */
 function buildTableContent(
   children: VNodeArrayChildren | undefined,
@@ -405,7 +400,6 @@ function buildTableContent(
     }
 
     const prevRow = prev?.[rows.length]
-    let rowUnchanged = prevRow !== undefined
     const cells: TextTableCellContent[] = []
     const rowStyle = rowVNode.props ? resolveStyleProps(rowVNode) : NO_STYLE
 
@@ -421,15 +415,10 @@ function buildTableContent(
 
       const chunks = cellToChunks(cellVNode, rowStyle)
       const prevCell = prevRow?.[cells.length]
-      if (prevCell && cellEquals(prevCell, chunks)) {
-        cells.push(prevCell)
-      } else {
-        cells.push(chunks)
-        rowUnchanged = false
-      }
+      cells.push(prevCell && cellEquals(prevCell, chunks) ? prevCell : chunks)
     }
 
-    rows.push(rowUnchanged && prevRow!.length === cells.length ? prevRow! : cells)
+    rows.push(cells)
   }
 
   return rows
