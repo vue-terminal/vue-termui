@@ -44,6 +44,8 @@ export default defineConfig({
       caseSensitive: true,
     }),
     vueTermui({
+      // the e2e specs reuse this config; vitest's server must not boot the app
+      autoLaunch: !process.env.VITEST,
       vue: {
         template: {
           compilerOptions: {

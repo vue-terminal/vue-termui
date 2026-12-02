@@ -84,6 +84,7 @@ export { decodePasteBytes } from '@opentui/core'
 export {
   createApp,
   createNodeOps,
+  createTuiApp,
   exitInjectionKey,
   rendererInjectionKey,
   useExit,
