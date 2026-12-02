@@ -17,6 +17,7 @@ import {
 import type { RendererOptions } from '@vue/runtime-core'
 import { propToOptionalBoolean } from '../components/utils'
 import { installDomEventCompat } from './dom-events'
+import { installDomNodeCompat, STAND_IN } from './dom-nodes'
 
 /**
  * Simplified renderable used as an invisible anchor for comment nodes and text
@@ -58,6 +59,7 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
   // Make OpenTUI's key/mouse events DOM-shaped so Vue's `v-on` modifier guards
   // (`@keyDown.ctrl.c`, `@mouseDown.right`, …) work against them directly.
   installDomEventCompat()
+  installDomNodeCompat()
 
   const makeAnchor = (): AnchorRenderable => new AnchorRenderable(ctx)
 
@@ -83,6 +85,7 @@ export function createNodeOps(ctx: RenderContext): RendererOptions<BaseRenderabl
       anchor = makeAnchor()
       anchorForText.set(text, anchor)
       textForAnchor.set(anchor, text)
+      ;(text as { [STAND_IN]?: AnchorRenderable })[STAND_IN] = anchor
     }
     return anchor
   }

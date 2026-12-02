@@ -2,6 +2,7 @@
 import { createTestRenderer } from '@opentui/core/testing'
 import { defineComponent, h } from '@vue/runtime-core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { createTuiApp, disposePreviousDevApp } from './index'
 import type { TestRendererSetup } from '@opentui/core/testing'
 
@@ -84,8 +85,12 @@ describe('start location capture', () => {
       test.renderer,
       defineComponent({ render: () => h('tui-text', null, 'v1') }),
     )
-    // vue-router sets `$router` on install; fake the shape the capture reads.
-    app.config.globalProperties.$router = { currentRoute: { value: { fullPath: '/select' } } }
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:any(.*)', component: { render: () => null } }],
+    })
+    app.use(router)
+    await router.push('/select')
     app.mount()
 
     globalThis.VUE_TERMUI_START_LOCATION = '/'
@@ -119,7 +124,7 @@ describe('start location capture', () => {
       defineComponent({ render: () => h('tui-text', null, 'v1') }),
     )
     // A foreign or partially-initialized `$router` with no `currentRoute`.
-    app.config.globalProperties.$router = {}
+    app.config.globalProperties.$router = {} as never
     app.mount()
 
     globalThis.VUE_TERMUI_START_LOCATION = '/keep'
