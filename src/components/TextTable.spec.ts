@@ -82,7 +82,10 @@ describe('TextTable', () => {
     )
     await test.renderOnce()
 
-    const row = test.captureCharFrame().split('\n').find((line) => line.includes('left'))!
+    const row = test
+      .captureCharFrame()
+      .split('\n')
+      .find((line) => line.includes('left'))!
     expect(row).toMatch(/│left\s+│\s+right│/)
   })
 
