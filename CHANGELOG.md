@@ -1,3 +1,16 @@
+# [0.4.0](https://github.com/vue-terminal/vue-termui/compare/v0.3.0...v0.4.0) (2026-12-02)
+
+This version upgrades `@opentui/core` to v0.9.0
+
+### Bug Fixes
+
+- not focus invisible items ([595c308](https://github.com/vue-terminal/vue-termui/commit/595c308ef513e6747242d3d2f1eb02de5c9293a0))
+
+### Features
+
+- add TextTable component ([#60](https://github.com/vue-terminal/vue-termui/issues/60)) ([0536a54](https://github.com/vue-terminal/vue-termui/commit/0536a5436c1315742acca967fc57b41ad1ef1953))
+- **playground:** TresJS + Rapier physics demo ([#67](https://github.com/vue-terminal/vue-termui/issues/67)) ([4257224](https://github.com/vue-terminal/vue-termui/commit/4257224ec2e6463b5b51fd1d0bacd0f25462490f))
+
 # [0.3.0](https://github.com/vue-terminal/vue-termui/compare/v0.2.0...v0.3.0) (2026-08-18)
 
 ### Bug Fixes
