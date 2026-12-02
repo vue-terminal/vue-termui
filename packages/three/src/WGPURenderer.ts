@@ -169,7 +169,7 @@ export class ThreeCliRenderer {
       Object.defineProperty(this.threeRenderer, '_animation', {
         configurable: true,
         get: () => null,
-        set(animation: NonNullable<WebGPURenderer['_animation']>) {
+        set(animation: { setContext(context: CliRenderer): void }) {
           animation.setContext(cliRenderer)
           Object.defineProperty(this, '_animation', {
             value: animation,

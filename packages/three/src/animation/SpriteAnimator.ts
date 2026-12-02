@@ -453,8 +453,8 @@ export class SpriteAnimator {
     const baseUV = uv()
     const oneFloat = float(1.0)
 
-    const a_frameIndex = bufferAttribute(frameAttribute)
-    const a_flip = bufferAttribute(flipAttribute)
+    const a_frameIndex = bufferAttribute<'float'>(frameAttribute)
+    const a_flip = bufferAttribute<'vec2'>(flipAttribute)
 
     const calculatedTileCoordX = a_frameIndex.mul(tileSizeUniform.x)
     const calculatedTileCoord = vec2(calculatedTileCoordX, float(0))

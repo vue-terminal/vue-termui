@@ -340,7 +340,7 @@ export class JSCallback {
 }
 
 /** Address of a TypedArray/ArrayBuffer's memory, as a Bun-style number. */
-export function ptr(value: ArrayBufferLike | ArrayBufferView): Pointer {
+export function ptr(value: ArrayBufferLike | ArrayBufferView, byteOffset: number = 0): Pointer {
   const ffi = nodeFfi()
   let address: bigint
   if (ArrayBuffer.isView(value)) {
@@ -354,7 +354,7 @@ export function ptr(value: ArrayBufferLike | ArrayBufferView): Pointer {
     throw new TypeError('ptr() only supports ArrayBuffer and ArrayBufferView')
   }
   // ptr() is only meaningful for non-empty buffers; 0n would read as NULL.
-  const pointer = toNumberPointer(address)
+  const pointer = toNumberPointer(address + BigInt(byteOffset))
   if (pointer == null) {
     throw new Error('ptr() resolved to a NULL address')
   }

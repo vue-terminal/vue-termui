@@ -104,4 +104,10 @@ describe('bun:ffi shim', () => {
     new Uint8Array(view)[0] = 42
     expect(backing[1]).toBe(42)
   })
+
+  it('offsets pointers by a byte offset', () => {
+    const backing = new Uint8Array([1, 2, 3, 4, 5, 6])
+    expect([...new Uint8Array(toArrayBuffer(ptr(backing.buffer, 2), 0, 2))]).toEqual([3, 4])
+    expect([...new Uint8Array(toArrayBuffer(ptr(backing.subarray(1), 2), 0, 2))]).toEqual([4, 5])
+  })
 })
