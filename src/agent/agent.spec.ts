@@ -350,7 +350,14 @@ describe('createAgent', () => {
     expect(result.error).toBe('Files select: refused')
     expect(state.file.value).toBe('')
     expect(asked).toEqual([
-      { ref: 'files', component: 'select', label: 'Files', action: 'select', args: ['license'] },
+      {
+        ref: 'files',
+        component: 'select',
+        label: 'Files',
+        action: 'select',
+        args: ['license'],
+        keys: [],
+      },
     ])
   })
 
@@ -818,5 +825,234 @@ describe('createAgent', () => {
     const result = await agent.act({ steps: [{ ref: 'second', action: 'focus', args: [] }] })
     expect(result.ok).toBe(true)
     expect(events).toEqual(['blur first', 'focus second'])
+  })
+
+  for (const privacy of ['secret', 'hidden'] as const) {
+    it(`keeps the changes of a ${privacy} component that its own change removes`, async () => {
+      const pin = ref('')
+      const { agent } = await mount(
+        defineComponent(
+          () => () =>
+            h(Box, { flexDirection: 'column' }, () => [
+              pin.value.length < 4
+                ? h(Input, {
+                    id: 'pin',
+                    agent: privacy,
+                    autofocus: true,
+                    modelValue: pin.value,
+                    'onUpdate:modelValue': (value: string) => (pin.value = value),
+                  })
+                : h(Text, () => 'Done'),
+            ]),
+        ),
+      )
+      // a hidden component has no ref: it takes the keys through the focus
+      const result = await agent.act({
+        steps: [{ ref: privacy === 'secret' ? 'pin' : '', action: 'type', args: ['1234'] }],
+      })
+      expect(result.error).toBe('')
+      expect(pin.value).toBe('1234')
+      expect(result.snapshot.components).toEqual([])
+      expect(result.changes).toEqual(
+        privacy === 'secret'
+          ? Array.from({ length: 4 }, () => ({ ref: 'pin', key: 'value', value: '[redacted]' }))
+          : [],
+      )
+    })
+  }
+
+  /** An input and a select inside a box that reports to agents with a privacy. */
+  function region(privacy: 'secret' | 'hidden', options?: AgentOptions) {
+    const state = { iban: ref(''), account: ref('') }
+    const root = defineComponent(() => {
+      const box = ref(null)
+      useAgentComponent(box, {
+        component: 'balance',
+        agent: privacy,
+        state: () => ({ total: 1000 }),
+      })
+      return () =>
+        h(Box, { flexDirection: 'column' }, () => [
+          h(Input, { id: 'public', modelValue: '' }),
+          h(Box, { ref: box, id: 'region', flexDirection: 'column' }, () => [
+            h(Box, () =>
+              h(Input, {
+                id: 'iban',
+                label: 'IBAN',
+                autofocus: true,
+                width: 10,
+                modelValue: state.iban.value,
+                'onUpdate:modelValue': (value: string) => (state.iban.value = value),
+              }),
+            ),
+            h(Select, {
+              id: 'accounts',
+              height: 2,
+              showDescription: false,
+              options: [
+                { name: 'Savings', description: '', value: 'savings' },
+                { name: 'Checking', description: '', value: 'checking' },
+              ],
+              onSelect: (option) => (state.account.value = String(option?.value ?? '')),
+            }),
+          ]),
+        ])
+    })
+    return mount(root, options).then((mounted) => ({ ...mounted, state }))
+  }
+
+  it('leaves out the components inside a hidden one', async () => {
+    const { agent, state } = await region('hidden')
+    const { components } = await agent.snapshot()
+    expect(components.map((component) => component.ref)).toEqual(['public'])
+    const byRef = await agent.act({ steps: [{ ref: 'iban', action: 'setValue', args: ['x'] }] })
+    expect(byRef.error).toBe('iban setValue: no component "iban"')
+    const byLabel = await agent.act({ steps: [{ ref: 'IBAN', action: 'type', args: ['x'] }] })
+    expect(byLabel.error).toBe('IBAN type: no component "IBAN"')
+    expect(
+      (await agent.act({ steps: [{ ref: 'accounts', action: 'select', args: ['checking'] }] }))
+        .error,
+    ).toBe('accounts select: no component "accounts"')
+    expect(state.iban.value).toBe('')
+    expect(state.account.value).toBe('')
+    // it has the focus, and no policy refuses it: its changes are still not the agent's to read
+    const typed = await agent.act({ steps: [{ ref: '', action: 'type', args: ['zz'] }] })
+    expect(typed.error).toBe('')
+    expect(state.iban.value).toBe('zz')
+    expect(typed.changes).toEqual([])
+    expect(JSON.stringify(typed.snapshot)).not.toContain('zz')
+  })
+
+  it('asks the policy by ref for a component inside a hidden one that takes the keys', async () => {
+    const calls: string[] = []
+    const { agent, state } = await region('hidden', {
+      allow: (action) => {
+        calls.push(`${action.ref}:${action.component}`)
+        return action.ref !== 'iban'
+      },
+    })
+    const result = await agent.act({ steps: [{ ref: '', action: 'type', args: ['x'] }] })
+    expect(result.error).toBe('keys type: refused')
+    expect(state.iban.value).toBe('')
+    expect(calls).toEqual([':', 'iban:'])
+  })
+
+  it('redacts the components inside a secret one, and their changes', async () => {
+    const { agent, state } = await region('secret')
+    const { components } = await agent.snapshot()
+    expect(components.map((component) => component.ref)).toEqual([
+      'public',
+      'region',
+      'iban',
+      'accounts',
+    ])
+    expect(components[1]!.state).toEqual({ total: '[redacted]' })
+    expect(components[2]!.state).toEqual({ value: '[redacted]', placeholder: '[redacted]' })
+    expect(components[3]!.state).toEqual({ value: '[redacted]', highlighted: '[redacted]' })
+    expect(components[3]!.items).toEqual([])
+    const result = await agent.act({
+      steps: [
+        { ref: 'iban', action: 'setValue', args: ['DE89'] },
+        { ref: 'accounts', action: 'select', args: ['checking'] },
+      ],
+    })
+    expect(result.error).toBe('')
+    expect(state.iban.value).toBe('DE89')
+    expect(state.account.value).toBe('checking')
+    expect(result.changes).toEqual([
+      { ref: 'iban', key: 'value', value: '[redacted]' },
+      { ref: 'accounts', key: 'highlighted', value: '[redacted]' },
+      { ref: 'accounts', key: 'value', value: '[redacted]' },
+    ])
+    expect(JSON.stringify(result)).not.toContain('DE89')
+    expect(JSON.stringify(result)).not.toContain('hecking')
+  })
+
+  describe('a policy that refuses a key', () => {
+    function quitting() {
+      const heard: string[] = []
+      return fields(
+        { field: { autofocus: true }, other: {} },
+        { allow: (step) => !step.keys.some((key) => key.name === 'q') },
+        (name) => heard.push(name),
+      ).then((mounted) => ({ ...mounted, heard }))
+    }
+
+    for (const step of [
+      { ref: '', action: 'press', args: ['q'] },
+      { ref: '', action: 'press', args: ['Q'] },
+      { ref: '', action: 'press', args: ['shift+q'] },
+      { ref: '', action: 'press', args: ['down', 'q'] },
+      { ref: '', action: 'type', args: ['q'] },
+      { ref: 'other', action: 'type', args: ['aqua'] },
+      { ref: 'other', action: 'press', args: ['q'] },
+    ]) {
+      it(`refuses ${step.action} ${JSON.stringify(step.args)} on "${step.ref}"`, async () => {
+        const { agent, heard, values, focused } = await quitting()
+        const result = await agent.act({ steps: [step] })
+        expect(result.ok).toBe(false)
+        expect(result.error).toBe(`${step.ref || 'keys'} ${step.action}: refused`)
+        expect(heard).toEqual([])
+        expect(values).toEqual({})
+        expect(focused()).toBe('field')
+      })
+    }
+
+    it('lets the other keys through', async () => {
+      const { agent, heard, values } = await quitting()
+      const result = await agent.act({
+        steps: [
+          { ref: '', action: 'type', args: ['ab'] },
+          { ref: 'other', action: 'press', args: ['x', 'ctrl+k'] },
+          { ref: 'other', action: 'setValue', args: ['quit'] },
+        ],
+      })
+      expect(result.error).toBe('')
+      expect(heard).toEqual(['a', 'b', 'x', 'k'])
+      expect(values).toEqual({ field: 'ab', other: 'quit' })
+    })
+  })
+
+  it('gives allow the keys of a step as handlers get them', async () => {
+    const asked: unknown[] = []
+    const { agent } = await fields(
+      { field: { autofocus: true } },
+      {
+        allow: (action) => {
+          asked.push(action.keys)
+          return false
+        },
+      },
+    )
+    await agent.act({ steps: [{ ref: '', action: 'press', args: ['ctrl+k', 'Q', 'alt+enter'] }] })
+    await agent.act({ steps: [{ ref: 'field', action: 'type', args: ['a', 'B'] }] })
+    await agent.act({ steps: [{ ref: 'field', action: 'setValue', args: ['q'] }] })
+    const key = (name: string, on: Record<string, boolean> = {}) => ({
+      name,
+      ctrl: false,
+      shift: false,
+      meta: false,
+      option: false,
+      ...on,
+    })
+    expect(asked).toEqual([
+      [
+        key('k', { ctrl: true }),
+        key('q', { shift: true }),
+        key('return', { meta: true, option: true }),
+      ],
+      [key('a'), key('b', { shift: true })],
+      [],
+    ])
+  })
+
+  it('fails on an unknown key before any key of the step goes out', async () => {
+    const heard: string[] = []
+    const { agent } = await fields({ field: { autofocus: true } }, undefined, (name) =>
+      heard.push(name),
+    )
+    const result = await agent.act({ steps: [{ ref: '', action: 'press', args: ['x', 'nokey'] }] })
+    expect(result.error).toBe('keys press: unknown key "nokey"')
+    expect(heard).toEqual([])
   })
 })

@@ -110,7 +110,7 @@ function onQuery(value: string) {
 
 ## What an agent may do and see
 
-`allow` decides each step before it runs. It gets `{ ref, component, label, action, args }`. For `press` and `type` it also decides for the component that receives each key, because the focus can move in the middle of a step. A step that `allow` refuses fails with `refused`, and the focus goes back to where it was.
+`allow` decides each step before it runs. It gets `{ ref, component, label, action, args, keys }`. `keys` has the keys a `press` or `type` step sends, each as an `onKeyDown` handler gets it: `{ name, ctrl, shift, meta, option }`. For other actions it is empty. For `press` and `type` it also decides for the component that receives each key, because the focus can move in the middle of a step. A step that `allow` refuses fails with `refused`, and the focus goes back to where it was.
 
 Two values of the `agent` prop limit what an agent reads:
 
@@ -122,10 +122,12 @@ Two values of the `agent` prop limit what an agent reads:
 - `agent="secret"`: the component is listed, but its values and changes read `"[redacted]"`, and it has no items.
 - `agent="hidden"`: the component is not listed. If it gets the focus, it takes an agent's keys only when `allow` permits its `ref`.
 
+Both values also apply to the components inside. When a component is inside a secret one and a hidden one, hidden wins.
+
 In the snapshot's screen text, the cells a secret component covers read as `#`, and the cells a hidden one covers are blank. The real screen does not change. To keep other text from agents, such as a `<Text>` with a balance, wrap it in a `<Box>` and call `useAgentComponent(box, { component: 'balance', agent: 'hidden' })`.
 
 ::: warning
-`onKeyDown` handlers get every key an agent presses, whatever has the focus. `allow` cannot see what your handlers do with a key, so refuse the shortcuts an agent must not use: `allow: (step) => !(step.action === 'press' && step.args.includes('q'))`.
+`onKeyDown` handlers get every key an agent presses, whatever has the focus. `allow` cannot see what your handlers do with a key, so refuse the keys an agent must not send: `allow: (step) => !step.keys.some((key) => key.name === 'q')`. Read `keys`, not `args`: `press` with `q`, `Q` or `shift+q` and `type` with `q` all send a key with the name `q`. This policy also refuses text that contains `q`. The agent can use `setValue` for that text.
 :::
 
 ## In your own code

@@ -4,6 +4,7 @@ export type {
   AgentAction,
   AgentChange,
   AgentComponent,
+  AgentKey,
   AgentOptions,
   AgentResult,
   AgentSnapshot,

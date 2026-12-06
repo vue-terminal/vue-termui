@@ -84,7 +84,7 @@ export interface HeldFocusEvent {
  * @internal
  */
 export interface AgentStepRecord {
-  changes: { el: Renderable; key: string; value: AgentValue }[]
+  changes: { el: Renderable; key: string; value: AgentValue; privacy: AgentProps['agent'] }[]
   held: HeldFocusEvent[]
 }
 
@@ -158,12 +158,29 @@ export function reportChoices(
 }
 
 /**
+ * What agents see of a renderable: its own `agent` prop and those of the
+ * components it is in. The strictest wins.
+ *
+ * @internal
+ */
+export function agentPrivacy(el: Renderable): AgentProps['agent'] {
+  let privacy: AgentProps['agent']
+  for (let node = el as AgentReporter | null; node; node = node.parent as AgentReporter | null) {
+    const own = node[AGENT_REPORT]?.props.agent
+    if (own === 'hidden') return own
+    if (own === 'secret') privacy = own
+  }
+  return privacy
+}
+
+/**
  * Notes a change for the agent whose step causes it. No-op otherwise.
  *
  * @internal
  */
 export function recordAgentChange(el: Renderable, key: string, value: AgentValue): void {
-  current?.changes.push({ el, key, value })
+  // Read now: the change can unmount the component before the step ends.
+  current?.changes.push({ el, key, value, privacy: agentPrivacy(el) })
 }
 
 /**

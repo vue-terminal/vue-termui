@@ -224,7 +224,14 @@ tools `snapshot` + `act`, Unix socket in `<tmpdir>/vue-termui-agent-<uid>/<name>
 - **Keys** go in at `renderer.keyInput.processParsedKey()`, the call the
   renderer makes for every parsed key (global handlers, then the focused
   renderable). Shortcuts become terminal bytes (Kitty encoding when they have
-  modifiers) and go through `parseKeypress`, so events equal real ones.
+  modifiers) and go through `parseKeypress`, so events equal real ones. A
+  `press`/`type` step is parsed once: `allow` gets the result as
+  `AgentAction.keys` (our own `AgentKey`, not OpenTUI's type) and the same
+  parsed keys are delivered. An unknown key fails the step before `allow` runs.
+- **Privacy is inherited**: `agent="hidden"`/`"secret"` applies to the
+  reporting components inside (strictest wins; `entries()` passes it down).
+  `recordAgentChange` stores the privacy at the time of the change, because
+  the change can unmount the component before the step ends.
 - **`act` is async**: after each step it awaits `nextTick` and a frame
   (`requestRender()` + `idle()`; on a live loop `idle()` never resolves, so it
   waits for the next `frame` event). A `Textarea` reports content changes

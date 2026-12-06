@@ -10,6 +10,7 @@ import { inject, nextTick } from '@vue/runtime-core'
 import { type App, rendererInjectionKey } from '../renderer/index'
 import {
   AGENT_REPORT,
+  type AgentProps,
   type AgentReporter,
   type AgentStepRecord,
   type AgentValue,
@@ -85,6 +86,20 @@ export interface AgentStep {
 }
 
 /**
+ * A key as an `onKeyDown` handler gets it.
+ */
+export interface AgentKey {
+  /**
+   * The key without its modifiers, in lower case: `"q"`, `"return"`, `"up"`.
+   */
+  name: string
+  ctrl: boolean
+  shift: boolean
+  meta: boolean
+  option: boolean
+}
+
+/**
  * A step resolved to its component, for `allow` to decide.
  */
 export interface AgentAction {
@@ -93,6 +108,12 @@ export interface AgentAction {
   label: string
   action: string
   args: readonly string[]
+
+  /**
+   * The keys a `press` or `type` step sends, as `onKeyDown` handlers get them.
+   * Empty for other actions. Read it to refuse a key however the step spells it.
+   */
+  keys: readonly AgentKey[]
 }
 
 /**
@@ -158,12 +179,19 @@ const REDIRECTS = 8
 // A frame that never comes (a suspended renderer) must not hold the answer.
 const FRAME_TIMEOUT = 500
 
+type Privacy = AgentProps['agent']
+
+function strictest(a: Privacy, b: Privacy): Privacy {
+  return a === 'hidden' || b === 'hidden' ? 'hidden' : a || b
+}
+
 interface Entry {
   el: Renderable
   ref: string
   component: string
   label: string
-  privacy: 'secret' | 'hidden' | undefined
+  // Its own, or that of a component it is in: the strictest.
+  privacy: Privacy
   describe: () => ReturnType<NonNullable<AgentReporter[typeof AGENT_REPORT]>['describe']>
 }
 
@@ -348,7 +376,8 @@ function screenFor(renderer: CliRenderer, entries: readonly Entry[]): string[] {
  * own actions or its keys. While a step runs, `isAgentChange()` is true in the
  * components' change callbacks, so the app can tell, and `allow` can refuse a
  * step before it runs. Components with `agent="hidden"` are not listed, and the
- * values of ones with `agent="secret"` read `"[redacted]"`.
+ * values of ones with `agent="secret"` read `"[redacted]"`; both apply to the
+ * components inside too.
  *
  * @param app - what `createApp` or `createTuiApp` returns
  *
@@ -405,24 +434,25 @@ export function createAgent(app: App<Renderable>, options: AgentOptions = {}): A
   /** Every mounted, visible component that reports, in tree order. Hidden ones too. */
   function entries(): Entry[] {
     const list: Entry[] = []
-    function walk(node: Renderable): void {
+    function walk(node: Renderable, inherited: Privacy): void {
       for (const child of node.getChildren() as AgentReporter[]) {
         if (!child.visible || child.isDestroyed) continue
         const report = child[AGENT_REPORT]
+        const privacy = strictest(inherited, report?.props.agent)
         if (report) {
           list.push({
             el: child,
             ref: child.id,
             component: report.component,
             label: report.props.label ?? '',
-            privacy: report.props.agent,
+            privacy,
             describe: report.describe,
           })
         }
-        walk(child)
+        walk(child, privacy)
       }
     }
-    walk(renderer.root)
+    walk(renderer.root, undefined)
     return list
   }
 
@@ -488,26 +518,25 @@ export function createAgent(app: App<Renderable>, options: AgentOptions = {}): A
    * the agent doesn't list, like a hidden component, has an empty component
    * and label for `allow`, which must allow it by ref.
    */
-  function permitted(ref: string, step: AgentStep): boolean {
+  function permitted(ref: string, asked: AgentAction): boolean {
     if (!options.allow) return true
     const known = listed().find((entry) => entry.ref === ref)
     return options.allow({
+      ...asked,
       ref,
       component: known ? known.component : '',
       label: known ? known.label : '',
-      action: step.action,
-      args: step.args,
     })
   }
 
   /** The policy for one step, with each component's answer kept so it is asked once. */
-  function approver(step: AgentStep, entry: Entry | null): (ref: string) => boolean {
+  function approver(asked: AgentAction, entry: Entry | null): (ref: string) => boolean {
     const decided = new Map<string, boolean>()
     return (ref) => {
       if (entry && ref === entry.ref) return true
       let allowed = decided.get(ref)
       if (allowed === undefined) {
-        allowed = permitted(ref, step)
+        allowed = permitted(ref, asked)
         decided.set(ref, allowed)
       }
       return allowed
@@ -515,36 +544,37 @@ export function createAgent(app: App<Renderable>, options: AgentOptions = {}): A
   }
 
   /** Delivers a step's keys one at a time, judging the component that takes each one. */
-  async function deliver(step: AgentStep, mayTake: (ref: string) => boolean): Promise<string> {
-    const typing = step.action === 'type'
-    const keys = typing ? [...step.args.join('')] : step.args
+  async function deliver(
+    step: AgentStep,
+    keys: readonly ParsedKey[],
+    mayTake: (ref: string) => boolean,
+  ): Promise<string> {
     for (const key of keys) {
-      const sequence = typing ? key : sequenceOf(key)
-      if (!sequence) return `unknown key "${key}"`
       if (!mayTake(focusedRef())) return 'refused'
       // Where the renderer hands every key it parses: global handlers first, then the focused component.
-      renderer.keyInput.processParsedKey(keyOf(sequence))
+      renderer.keyInput.processParsedKey(key)
       // A character needs Vue only; a shortcut can depend on the layout (scrolling, wrapped lines).
-      await (typing ? nextTick() : settle())
+      await (step.action === 'type' ? nextTick() : settle())
     }
     return ''
   }
 
   async function runHeld(
     step: AgentStep,
+    keys: readonly ParsedKey[],
     entry: Entry | null,
     mayTake: (ref: string) => boolean,
   ): Promise<string> {
     if (!entry) {
       return step.action === 'press' || step.action === 'type'
-        ? deliver(step, mayTake)
+        ? deliver(step, keys, mayTake)
         : `"${step.action}" needs a ref`
     }
     if (BUILT_IN.includes(step.action)) {
       if (!entry.el.focusable) return `${entry.ref} takes no keys`
       entry.el.focus()
       await nextTick()
-      return step.action === 'focus' ? '' : deliver(step, mayTake)
+      return step.action === 'focus' ? '' : deliver(step, keys, mayTake)
     }
     const actions = entry.describe().actions
     const call = actions[step.action]
@@ -600,21 +630,37 @@ export function createAgent(app: App<Renderable>, options: AgentOptions = {}): A
       if (!named) return `no component "${step.ref}"`
       entry = named
     }
-    const allowed =
-      options.allow?.({
-        ref: entry ? entry.ref : '',
-        component: entry ? entry.component : '',
-        label: entry ? entry.label : '',
-        action: step.action,
-        args: step.args,
-      }) ?? true
-    if (!allowed) return 'refused'
-    const mayTake = approver(step, entry)
+    // Parsed once: the policy judges the very keys that go out.
+    const keys: ParsedKey[] = []
+    if (step.action === 'press' || step.action === 'type') {
+      const typing = step.action === 'type'
+      for (const key of typing ? [...step.args.join('')] : step.args) {
+        const sequence = typing ? key : sequenceOf(key)
+        if (!sequence) return `unknown key "${key}"`
+        keys.push(keyOf(sequence))
+      }
+    }
+    const asked: AgentAction = {
+      ref: entry ? entry.ref : '',
+      component: entry ? entry.component : '',
+      label: entry ? entry.label : '',
+      action: step.action,
+      args: step.args,
+      keys: keys.map(({ name, ctrl, shift, meta, option }) => ({
+        name,
+        ctrl,
+        shift,
+        meta,
+        option,
+      })),
+    }
+    if (options.allow && !options.allow(asked)) return 'refused'
+    const mayTake = approver(asked, entry)
     const before = renderer.currentFocusedRenderable
     let error = ''
     let kept = false
     try {
-      error = await runHeld(step, entry, mayTake)
+      error = await runHeld(step, keys, entry, mayTake)
     } finally {
       kept = await release(record, before, mayTake)
     }
@@ -635,13 +681,17 @@ export function createAgent(app: App<Renderable>, options: AgentOptions = {}): A
       }
       const now = entries()
       for (const change of record.changes) {
-        const entry = now.find((item) => item.el === change.el)
+        // As it was when the change came and as it is now: the component can be gone, or private since.
+        const privacy = strictest(
+          change.privacy,
+          now.find((item) => item.el === change.el)?.privacy,
+        )
         // A hidden component's changes aren't the agent's to read.
-        if (entry?.privacy === 'hidden') continue
+        if (privacy === 'hidden') continue
         changes.push({
           ref: change.el.id,
           key: change.key,
-          value: entry?.privacy === 'secret' ? REDACTED : change.value,
+          value: privacy === 'secret' ? REDACTED : change.value,
         })
       }
       if (failure) {
