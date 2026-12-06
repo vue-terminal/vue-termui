@@ -97,4 +97,9 @@ export {
   useExit,
   useRenderer,
 } from './renderer/index'
-export type { App, TuiElementTag } from './renderer/index'
+export type { App, AppAgent, TuiAppOptions, TuiElementTag } from './renderer/index'
+
+export { isAgentChange } from './agent/report'
+export type { AgentDescription, AgentProps, AgentValue } from './agent/report'
+export { useAgentComponent } from './composables/agent'
+export type { AgentComponentOptions, UseAgentComponentReturn } from './composables/agent'

@@ -15,6 +15,7 @@ import type {
   MethodOptions,
   PublicProps,
 } from '@vue/runtime-core'
+import { deliverFocusEvent } from '../agent/report'
 
 /**
  * A {@link DefineComponent} whose instances expose a concrete OpenTUI
@@ -257,8 +258,12 @@ export function setupRenderableEvents(
   { autofocus }: RenderableEventProps = {},
 ): void {
   // NOTE: it could be worth to not add event listeners if the corresponding emit is not defined but then it wouldn't be reactive
-  el.on(RenderableEvents.FOCUSED, () => emit('focus', FAKE_LIFECYCLE_EVENT))
-  el.on(RenderableEvents.BLURRED, () => emit('blur', FAKE_LIFECYCLE_EVENT))
+  el.on(RenderableEvents.FOCUSED, () =>
+    deliverFocusEvent(el, 'focus', () => emit('focus', FAKE_LIFECYCLE_EVENT)),
+  )
+  el.on(RenderableEvents.BLURRED, () =>
+    deliverFocusEvent(el, 'blur', () => emit('blur', FAKE_LIFECYCLE_EVENT)),
+  )
   el.on(RenderableEvents.DESTROYED, () => emit('destroyed', FAKE_LIFECYCLE_EVENT))
   if (autofocus) queueAutofocus(el)
 }

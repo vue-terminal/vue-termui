@@ -1,5 +1,13 @@
 import type { TextareaRenderable, TextareaOptions } from '@opentui/core'
-import { defineComponent, h, onMounted, shallowRef, type VNode } from '@vue/runtime-core'
+import {
+  defineComponent,
+  getCurrentInstance,
+  h,
+  onMounted,
+  shallowRef,
+  type VNode,
+} from '@vue/runtime-core'
+import { type AgentProps, agentProps, recordAgentChange, reportToAgents } from '../agent/report'
 import {
   type ExtractEventsNames,
   optionalBooleanProps,
@@ -21,7 +29,7 @@ import {
  * typed `submit` event.
  */
 export interface TextareaProps
-  extends Omit<TextareaOptions, 'initialValue' | 'onSubmit'>, RenderableEventProps {
+  extends Omit<TextareaOptions, 'initialValue' | 'onSubmit'>, RenderableEventProps, AgentProps {
   /**
    * Current text value. Use with `v-model`.
    *
@@ -43,6 +51,13 @@ export interface TextareaProps
    * current text.
    */
   onSubmit?: (value: string) => void
+}
+
+function plainPlaceholder(placeholder: TextareaRenderable['placeholder']): string {
+  if (!placeholder) return ''
+  return typeof placeholder === 'string'
+    ? placeholder
+    : placeholder.chunks.map((chunk) => chunk.text).join('')
 }
 
 /**
@@ -82,6 +97,7 @@ export const Textarea: TuiComponent<TextareaProps, TextareaElement> = defineComp
   props: {
     modelValue: String,
     ...renderableProps,
+    ...agentProps,
   },
   // for type safety and to avoid runtime warnings
   // but we rely on TextareaProps declaration as onUpdate:modelValue for component-usage type safety
@@ -92,6 +108,7 @@ export const Textarea: TuiComponent<TextareaProps, TextareaElement> = defineComp
   } satisfies ExtractEventsNames<TextareaProps, Omit<TextareaOptions, 'onSubmit'>>,
   setup(props, { emit, attrs }) {
     const textarea = shallowRef<TextareaRenderable | null>(null)
+    const instance = getCurrentInstance()
 
     onMounted(() => {
       const el = textarea.value
@@ -101,12 +118,29 @@ export const Textarea: TuiComponent<TextareaProps, TextareaElement> = defineComp
       // empty, so read the current text off the renderable; the guard absorbs
       // the change the initial seed emits.
       el.onContentChange = () => {
+        recordAgentChange(el, 'value', el.plainText)
         if (el.plainText !== props.modelValue) emit('update:modelValue', el.plainText)
       }
 
       // Meta/Cmd+Enter submits (OpenTUI's default keybinding). `SubmitEvent` is
       // empty, so forward the current text as the payload.
       el.onSubmit = () => emit('submit', el.plainText)
+
+      reportToAgents(el, 'textarea', props, () => ({
+        state: { value: el.plainText, placeholder: plainPlaceholder(el.placeholder) },
+        items: [],
+        actions: {
+          setValue: (args) => {
+            el.setText(args[0] ?? '')
+            return ''
+          },
+          submit: () => {
+            if (!instance?.vnode.props?.onSubmit) return 'it has no onSubmit'
+            el.submit()
+            return ''
+          },
+        },
+      }))
 
       // Common Renderable events + autofocus on mount
       setupRenderableEvents(el, emit, { autofocus: props.autofocus })

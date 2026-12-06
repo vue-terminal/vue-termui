@@ -12,6 +12,7 @@ import {
   shallowRef,
   type VNode,
 } from '@vue/runtime-core'
+import { type AgentProps, agentProps, reportChoices } from '../agent/report'
 import {
   type ExtractEventsNames,
   optionalBooleanProps,
@@ -52,7 +53,10 @@ export interface SelectOption extends Omit<Base_SelectOption, 'value' | 'descrip
  * managed here through `options` and `v-model` respectively.
  */
 export interface SelectProps
-  extends Omit<SelectRenderableOptions, 'options' | 'selectedIndex'>, RenderableEventProps {
+  extends
+    Omit<SelectRenderableOptions, 'options' | 'selectedIndex'>,
+    RenderableEventProps,
+    AgentProps {
   /**
    * The choices to display.
    */
@@ -105,6 +109,7 @@ export const Select: TuiComponent<SelectProps, SelectElement> = defineComponent(
     options: Array as PropType<SelectOption[]>,
     modelValue: Number,
     ...renderableProps,
+    ...agentProps,
     // not to cast to boolean, kept optional so unset props preserve defaults
     showDescription: null,
     showScrollIndicator: null,
@@ -127,10 +132,16 @@ export const Select: TuiComponent<SelectProps, SelectElement> = defineComponent(
       // Both events carry `(index, option)` — use that payload directly rather
       // than re-querying the renderable. User navigation moves the highlight and
       // emits `selectionChanged`; mirror the new index back out through `v-model`.
-      el.on(SelectRenderableEvents.SELECTION_CHANGED, (index: number) => {
-        if (index !== props.modelValue) emit('update:modelValue', index)
-      })
+      const changed = reportChoices(el, 'select', props)
+      el.on(
+        SelectRenderableEvents.SELECTION_CHANGED,
+        (index: number, option: SelectOption | null) => {
+          changed('highlighted', option)
+          if (index !== props.modelValue) emit('update:modelValue', index)
+        },
+      )
       el.on(SelectRenderableEvents.ITEM_SELECTED, (index: number, option: SelectOption | null) => {
+        changed('value', option)
         emit('select', option, index)
       })
 

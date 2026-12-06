@@ -1,5 +1,6 @@
 import type { ScrollBoxOptions, ScrollBoxRenderable } from '@opentui/core'
 import { defineComponent, h, onMounted, shallowRef, type VNode } from '@vue/runtime-core'
+import { type AgentProps, agentProps, recordAgentChange, reportToAgents } from '../agent/report'
 import {
   type ExtractEventsNames,
   optionalBooleanProps,
@@ -16,7 +17,7 @@ import {
  * `viewportCulling`, `scrollbarOptions`, …), which fall through to the
  * underlying renderable.
  */
-export interface ScrollBoxProps extends ScrollBoxOptions, RenderableEventProps {}
+export interface ScrollBoxProps extends ScrollBoxOptions, RenderableEventProps, AgentProps {}
 
 /**
  * The terminal element behind {@link ScrollBox}, as exposed by template refs
@@ -53,6 +54,7 @@ export const ScrollBox: TuiComponent<ScrollBoxProps, ScrollBoxElement> = defineC
   inheritAttrs: false,
   props: {
     ...renderableProps,
+    ...agentProps,
     // not cast to boolean, kept optional so unset props preserve defaults
     scrollX: null,
     scrollY: null,
@@ -68,6 +70,27 @@ export const ScrollBox: TuiComponent<ScrollBoxProps, ScrollBoxElement> = defineC
     onMounted(() => {
       const el = scrollBox.value
       if (!el) return
+
+      const scroll = (args: readonly string[], move: (rows: number) => void): string => {
+        const rows = Number(args[0])
+        if (!args[0] || !Number.isFinite(rows)) return `"${args[0] ?? ''}" is not a number`
+        const before = el.scrollTop
+        move(rows)
+        if (el.scrollTop !== before) recordAgentChange(el, 'scrollTop', el.scrollTop)
+        return ''
+      }
+      reportToAgents(el, 'scrollbox', props, () => ({
+        state: {
+          scrollTop: el.scrollTop,
+          scrollHeight: el.scrollHeight,
+          height: el.viewport.height,
+        },
+        items: [],
+        actions: {
+          scrollTo: (args) => scroll(args, (rows) => el.scrollTo(rows)),
+          scrollBy: (args) => scroll(args, (rows) => el.scrollBy(rows)),
+        },
+      }))
 
       // Common Renderable events + autofocus on mount
       setupRenderableEvents(el, emit, props)

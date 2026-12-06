@@ -115,6 +115,33 @@ export interface App<T> extends Omit<BaseApp<T>, 'mount'> {
 }
 
 /**
+ * What lets AI agents use an app: `agentServer()` from `vue-termui/agent`. It
+ * lives apart from the core so that only apps that import it carry its code.
+ */
+export interface AppAgent {
+  /**
+   * Runs before the terminal is taken. Returns `true` when this process is the
+   * app's MCP server (`yourapp mcp`) and must never draw.
+   */
+  serve(): boolean
+
+  /**
+   * Runs once the app is mounted, to take the agents' requests.
+   */
+  listen(app: App<Renderable>): void
+}
+
+/**
+ * Options of {@link createTuiApp}.
+ */
+export interface TuiAppOptions {
+  /**
+   * Lets AI agents use the app. See {@link AppAgent}.
+   */
+  agent?: AppAgent
+}
+
+/**
  * Wires a Vue custom renderer onto an existing OpenTUI {@link CliRenderer} and
  * provides the renderer on the app. The returned app is **not** mounted yet —
  * call `app.mount()` (defaults to the renderer root) once plugins are installed.
@@ -127,11 +154,13 @@ export interface App<T> extends Omit<BaseApp<T>, 'mount'> {
  * @param renderer - the OpenTUI renderer to mount into
  * @param rootComponent - the Vue root component to mount
  * @param rootProps - props passed to the root component
+ * @param options - `agent` lets AI agents use the app once it is mounted
  */
 export function createTuiApp(
   renderer: CliRenderer,
   rootComponent: Component,
   rootProps?: Record<string, unknown> | null,
+  options?: TuiAppOptions,
 ): App<Renderable> {
   const { createApp: baseCreateApp } = createRenderer<BaseRenderable, Renderable>(
     createNodeOps(renderer),
@@ -234,6 +263,16 @@ export function createTuiApp(
   const tuiApp = app as App<Renderable>
   tuiApp.waitUntilExit = () => renderer.closed
   tuiApp.exit = exit
+
+  if (options?.agent) {
+    const { agent } = options
+    const mountApp = tuiApp.mount
+    tuiApp.mount = (rootContainer) => {
+      const instance = mountApp(rootContainer)
+      agent.listen(tuiApp)
+      return instance
+    }
+  }
   return tuiApp
 }
 
@@ -249,23 +288,28 @@ export function createTuiApp(
  *
  * @param rootComponent - the Vue root component to mount
  * @param rootProps - props passed to the root component
- * @param rendererOptions - options forwarded to `createCliRenderer`
+ * @param options - options forwarded to `createCliRenderer`, plus `agent` to
+ * let AI agents use the app. As the app's MCP server (`yourapp mcp`), the
+ * process never takes the terminal and this never returns.
  */
 export async function createApp(
   rootComponent: Component,
   rootProps?: Record<string, unknown> | null,
-  rendererOptions?: CliRendererConfig,
+  options?: CliRendererConfig & TuiAppOptions,
 ): Promise<App<Renderable>> {
+  const { agent, ...rendererOptions } = options ?? {}
+  if (agent?.serve()) {
+    return new Promise<never>(() => {})
+  }
   disposePreviousDevApp()
   const renderer = await createCliRenderer({
     ...rendererOptions,
     // catch logs that could break rendering
-    consoleMode: rendererOptions?.consoleMode ?? 'console-overlay',
+    consoleMode: rendererOptions.consoleMode ?? 'console-overlay',
     // this gets inlined when bundling for prod and avoids showing the debug console in prod
-    openConsoleOnError:
-      rendererOptions?.openConsoleOnError ?? process.env.NODE_ENV !== 'production',
+    openConsoleOnError: rendererOptions.openConsoleOnError ?? process.env.NODE_ENV !== 'production',
   })
-  return createTuiApp(renderer, rootComponent, rootProps)
+  return createTuiApp(renderer, rootComponent, rootProps, { agent })
 }
 
 /**
