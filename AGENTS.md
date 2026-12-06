@@ -206,6 +206,42 @@ Wrapping an OpenTUI renderable (e.g. `TabSelect`, done as the template). Don't r
   `link` since OpenTUI 0.9, which unblocks `Link`. Tracked in `todos.json`
   (phase 7).
 
+### Agent server (`src/agent/`, entry `src/agent.ts` → `vue-termui/agent`)
+
+A port of the `tui` library's agent server, with the same wire protocol (MCP
+tools `snapshot` + `act`, Unix socket in `<tmpdir>/vue-termui-agent-<uid>/<name>/<pid>.sock`).
+
+- **Core side stays tiny** (`src/agent/report.ts`, part of the core bundle):
+  components attach an `AgentReport` to their renderable under the
+  `AGENT_REPORT` symbol (`reportToAgents`, `reportChoices`), note changes with
+  `recordAgentChange`, and pass focus/blur emits through `deliverFocusEvent`.
+  `isAgentChange()` and `useAgentComponent()` (`src/composables/agent.ts`) are
+  the public parts. Everything else (`agent.ts`, `serve.ts`) is only in the
+  `vue-termui/agent` entry.
+- **No registry**: `createAgent` walks the renderable tree from `renderer.root`
+  and reads the reports, so order is tree order and unmount needs no cleanup.
+  The ref is the renderable's `id` (the `id` prop, else OpenTUI's own).
+- **Keys** go in at `renderer.keyInput.processParsedKey()`, the call the
+  renderer makes for every parsed key (global handlers, then the focused
+  renderable). Shortcuts become terminal bytes (Kitty encoding when they have
+  modifiers) and go through `parseKeypress`, so events equal real ones.
+- **`act` is async**: after each step it awaits `nextTick` and a frame
+  (`requestRender()` + `idle()`; on a live loop `idle()` never resolves, so it
+  waits for the next `frame` event). A `Textarea` reports content changes
+  during the frame, which is why the agent step (and `isAgentChange()`) spans
+  the awaits.
+- **Screen text** reads `currentRenderBuffer`: `getRealCharBytes(true)` for the
+  text and `withBuffers().char` for the cell layout (top bits `0b10` start a
+  grapheme, `0b11` continue a wide one).
+- **Focus transaction**: during a step, focus/blur emits of components are
+  held (`deliverFocusEvent`) and delivered at the end only for components the
+  policy allows; a step that ends on a refused component restores the focus.
+- `createApp(…, { agent })`: `agent.serve()` runs before `createCliRenderer`;
+  when it returns `true` (`argv[2] === 'mcp'`) `createApp` never resolves and
+  `serveMcp` exits the process when stdin ends. `agent.listen(app)` runs on
+  `mount()`. To add a reporting component, call `reportToAgents` in
+  `onMounted` and spread `agentProps` into `props`.
+
 ### Composables (`src/composables/`)
 
 Thin reactive wrappers over the renderer; all clean up via `onScopeDispose`.
@@ -216,6 +252,8 @@ Thin reactive wrappers over the renderer; all clean up via `onScopeDispose`.
 - `onResize`/`useTerminalSize` (dims read live off `renderer.width/height`),
   `useTitle` (`setTerminalTitle`, reset on unmount).
 - `useInterval`/`useTimeout` — pure timers with scope cleanup.
+- `useAgentComponent` — makes an app's own component known to AI agents (see
+  the agent server section).
 - `useFocus` / `useFocusManager`. OpenTUI has **no** global Tab cycling — apps
   manage their own ordered list and call `focus()`. `useFocus().ref` is a
   **function ref**, not a ref object: `<script setup>` unwraps a destructured

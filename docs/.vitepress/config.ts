@@ -126,6 +126,7 @@ export default defineConfig({
             { text: 'Focus Management', link: '/essentials/focus' },
             { text: 'Composables & Reactivity', link: '/essentials/composables' },
             { text: 'Routing', link: '/essentials/routing' },
+            { text: 'AI Agents', link: '/essentials/agents' },
           ],
         },
         {
