@@ -85,7 +85,20 @@ function stepsOf(input: Json | undefined): AgentStep[] {
  * @internal
  */
 export function listenForAgents(name: string, handle: Handler): () => void {
-  const path = join(directoryOf(name), `${process.pid}.sock`)
+  let warned = false
+  function warn(error: unknown): void {
+    if (!warned) {
+      warned = true
+      console.warn(`[vue-termui] AI agents cannot reach "${name}": ${String(error)}`)
+    }
+  }
+  let path = ''
+  try {
+    path = join(directoryOf(name), `${process.pid}.sock`)
+  } catch (error) {
+    warn(error)
+    return () => {}
+  }
   try {
     unlinkSync(path)
   } catch {
@@ -113,9 +126,9 @@ export function listenForAgents(name: string, handle: Handler): () => void {
       }),
     )
   })
-  server.listen(path, () => chmodSync(path, 0o600))
   function stop(): void {
     process.off('exit', stop)
+    // Not running after a failed listen, which `close` accepts.
     server.close()
     try {
       unlinkSync(path)
@@ -123,17 +136,53 @@ export function listenForAgents(name: string, handle: Handler): () => void {
       // Already gone.
     }
   }
+  // The app runs without agents rather than not at all.
+  function fail(error: unknown): void {
+    warn(error)
+    stop()
+  }
+  server.on('error', fail)
   process.on('exit', stop)
+  try {
+    server.listen(path, () => {
+      try {
+        chmodSync(path, 0o600)
+      } catch (error) {
+        fail(error)
+      }
+    })
+  } catch (error) {
+    fail(error)
+  }
   return stop
 }
 
-/** Asks the newest running instance, and clears out the sockets of ones that quit. */
+// A socket that vanished since it was listed goes last, and fails to connect.
+function modifiedAt(path: string): number {
+  try {
+    return statSync(path).mtimeMs
+  } catch {
+    return 0
+  }
+}
+
+/**
+ * Asks the newest running instance, and clears out the sockets of ones that
+ * quit. Empty when no instance runs.
+ */
 function ask(name: string, request: string): Promise<string> {
-  const directory = directoryOf(name)
-  const sockets = readdirSync(directory)
-    .filter((file) => file.endsWith('.sock'))
-    .map((file) => join(directory, file))
-    .toSorted((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)
+  let sockets: string[] = []
+  try {
+    const directory = directoryOf(name)
+    sockets = readdirSync(directory)
+      .filter((file) => file.endsWith('.sock'))
+      .map((file) => join(directory, file))
+      .map((path) => ({ path, time: modifiedAt(path) }))
+      .toSorted((a, b) => b.time - a.time)
+      .map((socket) => socket.path)
+  } catch {
+    // No directory to look in: no instance.
+  }
   return new Promise<string>((resolve) => {
     function next(index: number): void {
       const path = sockets[index]
@@ -142,23 +191,48 @@ function ask(name: string, request: string): Promise<string> {
         return
       }
       const socket = createConnection(path)
-      let answered = false
+      let connected = false
+      let settled = false
+      // The step possibly ran, so no other instance gets the request.
+      function closed(): void {
+        resolve(JSON.stringify({ error: `${name} closed the connection before it answered` }))
+      }
+      socket.on('connect', () => {
+        connected = true
+      })
       socket.on(
         'data',
         lines((line) => {
-          answered = true
-          socket.end()
-          resolve(line)
+          if (!settled) {
+            settled = true
+            socket.end()
+            resolve(line)
+          }
         }),
       )
-      socket.on('error', () => {
-        if (!answered) {
+      socket.on('error', (error: NodeJS.ErrnoException) => {
+        if (settled) {
+          return
+        }
+        settled = true
+        if (connected) {
+          closed()
+          return
+        }
+        // Only a socket nothing listens on is one of an app that quit.
+        if (error.code === 'ECONNREFUSED') {
           try {
             unlinkSync(path)
           } catch {
             // Already gone.
           }
-          next(index + 1)
+        }
+        next(index + 1)
+      })
+      socket.on('close', () => {
+        if (!settled) {
+          settled = true
+          closed()
         }
       })
       socket.write(`${request}\n`)
@@ -176,6 +250,20 @@ const annotations: Record<string, { readOnlyHint: boolean; destructiveHint: bool
 
 function text(content: string, isError: boolean): string {
   return JSON.stringify({ content: [{ type: 'text', text: content }], isError })
+}
+
+/** Whether the app's answer tells of a failure: a step that did not run, or a request it could not handle. */
+function isFailure(answer: string): boolean {
+  let result: JsonObject | null = null
+  try {
+    result = objectOf(parseJson(answer))
+  } catch {
+    // Not JSON: nothing says it failed.
+  }
+  if (!result) {
+    return false
+  }
+  return result.ok === undefined ? stringOf(result.error) !== '' : result.ok === false
 }
 
 /**
@@ -222,7 +310,7 @@ export function serveMcp(
       )
       return
     }
-    reply(id, text(answer, false))
+    reply(id, text(answer, isFailure(answer)))
   }
 
   const calls = new Set<Promise<void>>()

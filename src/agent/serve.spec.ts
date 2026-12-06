@@ -1,12 +1,14 @@
 // @vitest-environment node
 /* oxlint-disable no-await-in-loop, unicorn/numeric-separators-style */
-import { existsSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, readdirSync, statSync, utimesSync } from 'node:fs'
+import { type Socket, createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { createTestRenderer } from '@opentui/core/testing'
 import { defineComponent, h, ref } from '@vue/runtime-core'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Input } from '../components/Input'
 import { createTuiApp } from '../renderer/index'
 import { agentServer, listenForAgents, serveMcp } from './serve'
@@ -59,6 +61,32 @@ async function listening(name: string, handle: Parameters<typeof listenForAgents
   await expect.poll(() => existsSync(path)).toBe(true)
   return { stop, path }
 }
+
+/** Something that is not the app on a socket of the app's directory, newer than any other. */
+async function impostor(name: string, onRequest: (socket: Socket) => void) {
+  mkdirSync(directoryOf(name), { recursive: true, mode: 0o700 })
+  const path = join(directoryOf(name), '999999.sock')
+  const server = createServer((socket) => {
+    socket.on('error', () => {})
+    socket.once('data', () => onRequest(socket))
+  })
+  await new Promise<void>((resolve) => server.listen(path, resolve))
+  cleanups.push(() => server.close())
+  const later = new Date(Date.now() + 60_000)
+  utimesSync(path, later, later)
+  return path
+}
+
+/** Keeps the warnings out of the output, and gives their text. */
+function warnings() {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  cleanups.push(() => warn.mockRestore())
+  return () => warn.mock.calls.map((args) => args.join(' ')).join('\n')
+}
+
+const snapshotCall = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'snapshot' } }
+const notRunning = (name: string) =>
+  `${name} isn't running. Start it in a terminal, then call snapshot again.`
 
 describe('the MCP server', () => {
   it('negotiates the protocol version', async () => {
@@ -154,6 +182,72 @@ describe('the MCP server', () => {
     ])
   })
 
+  it('flags a step the app refused as an error', async () => {
+    const name = uniqueName()
+    const refused = JSON.stringify({ ok: false, error: 'search submit: refused', changes: [] })
+    await listening(name, () => refused)
+    const client = connect(name)
+    client.send(snapshotCall)
+    expect((await client.answer(1)).result).toEqual({
+      content: [{ type: 'text', text: refused }],
+      isError: true,
+    })
+  })
+
+  it('flags a request the app failed to handle as an error', async () => {
+    const name = uniqueName()
+    await listening(name, () => {
+      throw new Error('boom')
+    })
+    const client = connect(name)
+    client.send(snapshotCall)
+    const { result } = await client.answer(1)
+    expect(result.isError).toBe(true)
+    expect(JSON.parse(result.content[0].text)).toEqual({ error: 'Error: boom' })
+  })
+
+  it('does not flag a snapshot, nor an answer that is not JSON', async () => {
+    const name = uniqueName()
+    const answers = [JSON.stringify({ components: [], screen: ['error'] }), 'plain text']
+    await listening(name, () => answers.shift()!)
+    const client = connect(name)
+    client.send(snapshotCall)
+    client.send({ ...snapshotCall, id: 2 })
+    expect((await client.answer(1)).result.isError).toBe(false)
+    expect((await client.answer(2)).result).toEqual({
+      content: [{ type: 'text', text: 'plain text' }],
+      isError: false,
+    })
+  })
+
+  it.each([
+    ['ends', (socket: Socket) => socket.end()],
+    ['drops', (socket: Socket) => socket.destroy()],
+  ])('answers an error when the app %s the connection before it answers', async (_, close) => {
+    const name = uniqueName()
+    await impostor(name, close)
+    const client = connect(name)
+    client.send(snapshotCall)
+    const { result } = await client.answer(1)
+    expect(result.isError).toBe(true)
+    expect(JSON.parse(result.content[0].text)).toEqual({
+      error: `${name} closed the connection before it answered`,
+    })
+    client.end()
+    await client.done
+  })
+
+  it('does not ask another instance after one closed the connection', async () => {
+    const name = uniqueName()
+    let asked = 0
+    await listening(name, () => `{"asked":${++asked}}`)
+    await impostor(name, (socket) => socket.end())
+    const client = connect(name)
+    client.send(snapshotCall)
+    expect((await client.answer(1)).result.isError).toBe(true)
+    expect(asked).toBe(0)
+  })
+
   it('ends once its input ended and every call has its answer', async () => {
     const name = uniqueName()
     await listening(name, async () => {
@@ -183,13 +277,50 @@ describe('the app socket', () => {
   it('skips and deletes the socket of an app that quit', async () => {
     const name = uniqueName()
     await listening(name, () => '{"alive":true}')
-    // newer than the live socket, and nothing listens on it
+    // newer than the live socket, and left by a process that was killed
     const stale = join(directoryOf(name), '999999.sock')
-    writeFileSync(stale, '')
+    spawnSync(process.execPath, [
+      '-e',
+      `require('node:net').createServer().listen(${JSON.stringify(stale)}, () => process.kill(process.pid, 'SIGKILL'))`,
+    ])
+    expect(existsSync(stale)).toBe(true)
     const client = connect(name)
     client.send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'snapshot' } })
     expect((await client.answer(1)).result.content[0].text).toBe('{"alive":true}')
     expect(readdirSync(directoryOf(name))).toEqual([`${process.pid}.sock`])
+  })
+
+  // root opens any socket
+  it.skipIf(process.getuid?.() === 0)('keeps a socket it may not open', async () => {
+    const name = uniqueName()
+    const path = await impostor(name, (socket) => socket.end('{}\n'))
+    chmodSync(path, 0o000)
+    const client = connect(name)
+    client.send(snapshotCall)
+    expect((await client.answer(1)).result.content[0].text).toBe(notRunning(name))
+    expect(existsSync(path)).toBe(true)
+  })
+
+  it.each([
+    // longer than a socket path can be
+    ['a socket it cannot listen on', 120],
+    // longer than a file name can be
+    ['a directory it cannot make', 300],
+  ])('lets the app run with %s', async (_, length) => {
+    const name = uniqueName().padEnd(length, 'x')
+    const warned = warnings()
+    const stop = listenForAgents(name, () => '{}')
+    await expect.poll(warned).toMatch(/^\[vue-termui\] .*agents cannot reach/)
+    expect(warned().split('\n')).toHaveLength(1)
+    expect(() => stop()).not.toThrow()
+    const client = connect(name)
+    client.send(snapshotCall)
+    expect((await client.answer(1)).result).toEqual({
+      content: [{ type: 'text', text: notRunning(name) }],
+      isError: true,
+    })
+    client.end()
+    await client.done
   })
 })
 
@@ -242,7 +373,9 @@ describe('agentServer', () => {
         },
       },
     })
-    const result = JSON.parse((await client.answer(2)).result.content[0].text)
+    const refused = (await client.answer(2)).result
+    expect(refused.isError).toBe(true)
+    const result = JSON.parse(refused.content[0].text)
     expect(result.ok).toBe(false)
     expect(result.error).toBe('Search submit: refused')
     expect(result.changes.at(-1)).toEqual({ ref: 'search', key: 'value', value: 'hey' })
@@ -251,5 +384,17 @@ describe('agentServer', () => {
 
     test.renderer.destroy()
     expect(existsSync(path)).toBe(false)
+  })
+
+  it('mounts the app when its socket cannot open', async () => {
+    const warned = warnings()
+    const test = await createTestRenderer({ width: 20, height: 3 })
+    cleanups.push(() => test.renderer.destroy())
+    const app = createTuiApp(test.renderer, () => h(Input, { id: 'search' }), null, {
+      agent: agentServer({ name: uniqueName().padEnd(300, 'x'), allow: () => true }),
+    })
+    expect(() => app.mount()).not.toThrow()
+    expect(warned()).toMatch(/agents cannot reach/)
+    expect(() => test.renderer.destroy()).not.toThrow()
   })
 })
