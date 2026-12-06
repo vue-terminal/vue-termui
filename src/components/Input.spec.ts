@@ -3,7 +3,6 @@ import { InputRenderable } from '@opentui/core'
 import { createTestRenderer } from '@opentui/core/testing'
 import { defineComponent, h, nextTick, ref } from '@vue/runtime-core'
 import { describe, expect, it } from 'vitest'
-import { createAgent } from '../agent/agent'
 import { createTuiApp } from '../renderer/index'
 import { Box } from './Box'
 import { Input } from './Input'
@@ -130,32 +129,6 @@ describe('Input', () => {
     value.value = 'two'
     await nextTick()
     expect(input.value).toBe('two')
-
-    test.renderer.destroy()
-  })
-
-  it('tells an agent why its submit did not run below minLength', async () => {
-    const test: TestRendererSetup = await createTestRenderer({ width: 30, height: 3 })
-    const entered: string[] = []
-    const app = createTuiApp(
-      test.renderer,
-      defineComponent({
-        setup: () => () =>
-          h(Input, {
-            id: 'code',
-            modelValue: '123',
-            minLength: 6,
-            onEnter: (value: string) => entered.push(value),
-          }),
-      }),
-    )
-    app.mount()
-    const agent = createAgent(app)
-
-    const result = await agent.act({ steps: [{ ref: 'code', action: 'submit', args: [] }] })
-    expect(entered).toEqual([])
-    expect(result.ok).toBe(false)
-    expect(result.error).toBe('code submit: the value is shorter than minLength')
 
     test.renderer.destroy()
   })

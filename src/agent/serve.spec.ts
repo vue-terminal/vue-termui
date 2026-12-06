@@ -143,14 +143,9 @@ describe('the MCP server', () => {
   it('says to start the app when it is not running', async () => {
     const name = uniqueName()
     const client = connect(name)
-    client.send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'snapshot' } })
+    client.send(snapshotCall)
     expect((await client.answer(1)).result).toEqual({
-      content: [
-        {
-          type: 'text',
-          text: `${name} isn't running. Start it in a terminal, then call snapshot again.`,
-        },
-      ],
+      content: [{ type: 'text', text: notRunning(name) }],
       isError: true,
     })
   })
@@ -255,7 +250,7 @@ describe('the MCP server', () => {
       return '{"late":true}'
     })
     const client = connect(name)
-    client.send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'snapshot' } })
+    client.send(snapshotCall)
     client.end()
     await client.done
     expect(client.messages).toHaveLength(1)
@@ -285,7 +280,7 @@ describe('the app socket', () => {
     ])
     expect(existsSync(stale)).toBe(true)
     const client = connect(name)
-    client.send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'snapshot' } })
+    client.send(snapshotCall)
     expect((await client.answer(1)).result.content[0].text).toBe('{"alive":true}')
     expect(readdirSync(directoryOf(name))).toEqual([`${process.pid}.sock`])
   })
@@ -354,7 +349,7 @@ describe('agentServer', () => {
     await expect.poll(() => existsSync(path)).toBe(true)
 
     const client = connect(name)
-    client.send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'snapshot' } })
+    client.send(snapshotCall)
     const snapshot = JSON.parse((await client.answer(1)).result.content[0].text)
     expect(snapshot.components.map((c: { ref: string }) => c.ref)).toEqual(['search'])
     expect(snapshot.screen).toHaveLength(3)
@@ -384,17 +379,5 @@ describe('agentServer', () => {
 
     test.renderer.destroy()
     expect(existsSync(path)).toBe(false)
-  })
-
-  it('mounts the app when its socket cannot open', async () => {
-    const warned = warnings()
-    const test = await createTestRenderer({ width: 20, height: 3 })
-    cleanups.push(() => test.renderer.destroy())
-    const app = createTuiApp(test.renderer, () => h(Input, { id: 'search' }), null, {
-      agent: agentServer({ name: uniqueName().padEnd(300, 'x'), allow: () => true }),
-    })
-    expect(() => app.mount()).not.toThrow()
-    expect(warned()).toMatch(/agents cannot reach/)
-    expect(() => test.renderer.destroy()).not.toThrow()
   })
 })

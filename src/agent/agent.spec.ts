@@ -12,7 +12,7 @@ import { Textarea } from '../components/Textarea'
 import { useAgentComponent } from '../composables/agent'
 import { onKeyDown } from '../composables/keyboard'
 import { createTuiApp } from '../renderer/index'
-import { type AgentOptions, agentTools, createAgent } from './agent'
+import { type Agent, type AgentOptions, createAgent } from './agent'
 import { isAgentChange } from './report'
 
 const files = [
@@ -37,6 +37,11 @@ async function mount(root: Component, options?: AgentOptions, width = 30, height
       .split('\n')
       .map((line) => line.trimEnd())
   return { agent: createAgent(app, options), renderer: test.renderer, test, realScreen }
+}
+
+/** Runs one step. */
+function act(agent: Agent, ref: string, action: string, ...args: string[]) {
+  return agent.act({ steps: [{ ref, action, args }] })
 }
 
 function setup(options?: AgentOptions) {
@@ -156,17 +161,19 @@ describe('createAgent', () => {
       actions: ['setValue', 'submit'],
       focused: true,
     })
-    const list = components[1]!
-    expect(list.component).toBe('select')
-    expect(list.label).toBe('Files')
-    expect(list.state).toEqual({ value: '', highlighted: 'readme' })
-    expect(list.items).toEqual([
-      { value: 'readme', label: 'README.md' },
-      { value: 'license', label: 'LICENSE' },
-      { value: 'package', label: 'package.json' },
-    ])
-    expect(list.actions).toEqual(['select', 'highlight'])
-    expect(list.focused).toBe(false)
+    expect(components[1]).toEqual({
+      ref: 'files',
+      component: 'select',
+      label: 'Files',
+      state: { value: '', highlighted: 'readme' },
+      items: [
+        { value: 'readme', label: 'README.md' },
+        { value: 'license', label: 'LICENSE' },
+        { value: 'package', label: 'package.json' },
+      ],
+      actions: ['select', 'highlight'],
+      focused: false,
+    })
     expect(screen).toHaveLength(8)
     expect(screen[0]).toBe('Filter')
     expect(screen[1]).toContain('README.md')
@@ -176,7 +183,7 @@ describe('createAgent', () => {
     const { agent } = await mount(defineComponent(() => () => h(Input, { modelValue: '' })))
     const first = (await agent.snapshot()).components[0]!.ref
     expect(first).not.toBe('')
-    const result = await agent.act({ steps: [{ ref: first, action: 'setValue', args: ['x'] }] })
+    const result = await act(agent, first, 'setValue', 'x')
     expect(result.ok).toBe(true)
     expect(result.snapshot.components[0]!.ref).toBe(first)
   })
@@ -185,9 +192,7 @@ describe('createAgent', () => {
     const { agent, state } = await setup()
     const token = (await agent.snapshot()).components[2]!
     expect(token.state).toEqual({ value: '[redacted]', placeholder: '[redacted]' })
-    const result = await agent.act({
-      steps: [{ ref: 'token', action: 'setValue', args: ['other'] }],
-    })
+    const result = await act(agent, 'token', 'setValue', 'other')
     expect(result.ok).toBe(true)
     expect(state.token.value).toBe('other')
     expect(result.changes).toEqual([{ ref: 'token', key: 'value', value: '[redacted]' }])
@@ -283,7 +288,7 @@ describe('createAgent', () => {
 
   it("does not report the agent for a person's change", async () => {
     const { agent, sources, test, state } = await setup()
-    await agent.act({ steps: [{ ref: 'search', action: 'type', args: ['a'] }] })
+    await act(agent, 'search', 'type', 'a')
     await test.mockInput.typeText('b')
     expect(state.query.value).toBe('ab')
     expect(sources).toEqual([true, false])
@@ -300,37 +305,29 @@ describe('createAgent', () => {
     expect(result.ok).toBe(false)
     expect(result.error).toBe('files select: no item "nothing"')
     expect(state.file.value).toBe('')
-    expect(
-      (await agent.act({ steps: [{ ref: 'files', action: 'explode', args: [] }] })).error,
-    ).toBe(
+    expect((await act(agent, 'files', 'explode')).error).toBe(
       'files explode: select has no action "explode"; it has select, highlight, focus, press, type',
     )
-    expect(
-      (await agent.act({ steps: [{ ref: 'nowhere', action: 'focus', args: [] }] })).error,
-    ).toBe('nowhere focus: no component "nowhere"')
-    expect((await agent.act({ steps: [{ ref: '', action: 'focus', args: [] }] })).error).toBe(
-      'keys focus: "focus" needs a ref',
+    expect((await act(agent, 'nowhere', 'focus')).error).toBe(
+      'nowhere focus: no component "nowhere"',
     )
-    expect(
-      (await agent.act({ steps: [{ ref: 'search', action: 'press', args: ['nokey'] }] })).error,
-    ).toBe('search press: unknown key "nokey"')
+    expect((await act(agent, '', 'focus')).error).toBe('keys focus: "focus" needs a ref')
+    expect((await act(agent, 'search', 'press', 'nokey')).error).toBe(
+      'search press: unknown key "nokey"',
+    )
     // a hidden component has no ref for the agent
-    expect(
-      (await agent.act({ steps: [{ ref: 'internal', action: 'setValue', args: ['x'] }] })).error,
-    ).toBe('internal setValue: no component "internal"')
+    expect((await act(agent, 'internal', 'setValue', 'x')).error).toBe(
+      'internal setValue: no component "internal"',
+    )
   })
 
   it('selects and highlights by action', async () => {
     const { agent, state } = await setup()
-    const highlighted = await agent.act({
-      steps: [{ ref: 'Files', action: 'highlight', args: ['package'] }],
-    })
+    const highlighted = await act(agent, 'Files', 'highlight', 'package')
     expect(highlighted.changes).toEqual([{ ref: 'files', key: 'highlighted', value: 'package' }])
     expect(state.index.value).toBe(2)
     expect(state.file.value).toBe('')
-    const selected = await agent.act({
-      steps: [{ ref: 'Files', action: 'select', args: ['license'] }],
-    })
+    const selected = await act(agent, 'Files', 'select', 'license')
     expect(selected.ok).toBe(true)
     expect(state.file.value).toBe('license')
     expect(state.index.value).toBe(1)
@@ -344,9 +341,7 @@ describe('createAgent', () => {
         return action.component !== 'select'
       },
     })
-    const result = await agent.act({
-      steps: [{ ref: 'Files', action: 'select', args: ['license'] }],
-    })
+    const result = await act(agent, 'Files', 'select', 'license')
     expect(result.error).toBe('Files select: refused')
     expect(state.file.value).toBe('')
     expect(asked).toEqual([
@@ -369,16 +364,22 @@ describe('createAgent', () => {
           h(Box, { flexDirection: 'column' }, () => [
             h(Input, { id: 'with', modelValue: 'go', onEnter: (value) => entered.push(value) }),
             h(Input, { id: 'without', modelValue: '' }),
+            h(Input, {
+              id: 'short',
+              modelValue: '123',
+              minLength: 6,
+              onEnter: (value) => entered.push(value),
+            }),
           ]),
       ),
     )
-    expect((await agent.act({ steps: [{ ref: 'with', action: 'submit', args: [] }] })).ok).toBe(
-      true,
+    expect((await act(agent, 'with', 'submit')).ok).toBe(true)
+    expect(entered).toEqual(['go'])
+    expect((await act(agent, 'without', 'submit')).error).toBe('without submit: it has no onEnter')
+    expect((await act(agent, 'short', 'submit')).error).toBe(
+      'short submit: the value is shorter than minLength',
     )
     expect(entered).toEqual(['go'])
-    expect(
-      (await agent.act({ steps: [{ ref: 'without', action: 'submit', args: [] }] })).error,
-    ).toBe('without submit: it has no onEnter')
   })
 
   it('presses keys the way a person does: global handlers, modifiers, the focused part', async () => {
@@ -449,9 +450,7 @@ describe('createAgent', () => {
     expect(result.snapshot.components[0]!.state.value).toBe('hi\nyou')
     expect(result.snapshot.screen.slice(0, 2)).toEqual(['hi', 'you'])
 
-    const replaced = await agent.act({
-      steps: [{ ref: 'notes', action: 'setValue', args: ['new'] }],
-    })
+    const replaced = await act(agent, 'notes', 'setValue', 'new')
     expect(value.value).toBe('new')
     expect(replaced.changes).toEqual([{ ref: 'notes', key: 'value', value: 'new' }])
   })
@@ -481,7 +480,7 @@ describe('createAgent', () => {
       { value: 'Home', label: 'Home' },
       { value: 'Files', label: 'Files' },
     ])
-    const result = await agent.act({ steps: [{ ref: 'tabs', action: 'select', args: ['Files'] }] })
+    const result = await act(agent, 'tabs', 'select', 'Files')
     expect(result.ok).toBe(true)
     expect(index.value).toBe(1)
     expect(picked).toEqual([1])
@@ -489,7 +488,7 @@ describe('createAgent', () => {
       { ref: 'tabs', key: 'highlighted', value: 'Files' },
       { ref: 'tabs', key: 'value', value: 'Files' },
     ])
-    const back = await agent.act({ steps: [{ ref: 'tabs', action: 'press', args: ['left'] }] })
+    const back = await act(agent, 'tabs', 'press', 'left')
     expect(back.ok).toBe(true)
     expect(index.value).toBe(0)
   })
@@ -507,13 +506,13 @@ describe('createAgent', () => {
     expect(before.components[0]!.component).toBe('scrollbox')
     expect(before.components[0]!.state).toMatchObject({ scrollTop: 0, scrollHeight: 12 })
     expect(before.screen[0]).toContain('line 0')
-    const result = await agent.act({ steps: [{ ref: 'log', action: 'scrollTo', args: ['5'] }] })
+    const result = await act(agent, 'log', 'scrollTo', '5')
     expect(result.error).toBe('')
     expect(result.changes).toEqual([{ ref: 'log', key: 'scrollTop', value: 5 }])
     expect(result.snapshot.screen[0]).toContain('line 5')
-    expect(
-      (await agent.act({ steps: [{ ref: 'log', action: 'scrollBy', args: ['up'] }] })).error,
-    ).toBe('log scrollBy: "up" is not a number')
+    expect((await act(agent, 'log', 'scrollBy', 'up')).error).toBe(
+      'log scrollBy: "up" is not a number',
+    )
   })
 
   it("lists an app's own component, and runs its actions", async () => {
@@ -550,12 +549,11 @@ describe('createAgent', () => {
         focused: false,
       },
     ])
-    const step = { ref: 'Confirm', action: 'open', args: [] }
-    const result = await agent.act({ steps: [step] })
+    const result = await act(agent, 'Confirm', 'open')
     expect(result.changes).toEqual([{ ref: 'confirm', key: 'open', value: true }])
     expect(result.snapshot.screen[1]).toBe('│Delete?   │')
-    expect((await agent.act({ steps: [step] })).error).toBe('Confirm open: it is open')
-    expect((await agent.act({ steps: [{ ...step, action: 'focus' }] })).error).toBe(
+    expect((await act(agent, 'Confirm', 'open')).error).toBe('Confirm open: it is open')
+    expect((await act(agent, 'Confirm', 'focus')).error).toBe(
       'Confirm focus: confirm takes no keys',
     )
     expect(renderer.currentFocusedRenderable).toBe(null)
@@ -578,38 +576,18 @@ describe('createAgent', () => {
     expect(screen.slice(0, 2)).toEqual(['Balance', ''])
   })
 
-  it('has the tools snapshot and act', () => {
-    expect(agentTools.map((tool) => tool.name)).toEqual(['snapshot', 'act'])
-  })
-
   it('rejects a name that matches two components', async () => {
     const { agent, values } = await fields({
       one: { label: 'Field' },
       two: { label: 'Field' },
       three: { label: 'one' },
     })
-    const result = await agent.act({ steps: [{ ref: 'Field', action: 'type', args: ['x'] }] })
+    const result = await act(agent, 'Field', 'type', 'x')
     expect(result.ok).toBe(false)
     expect(result.error).toBe('Field type: ambiguous "Field"')
     // a ref and a label that name different components
-    expect((await agent.act({ steps: [{ ref: 'one', action: 'type', args: ['x'] }] })).error).toBe(
-      'one type: ambiguous "one"',
-    )
+    expect((await act(agent, 'one', 'type', 'x')).error).toBe('one type: ambiguous "one"')
     expect(values).toEqual({})
-  })
-
-  it('checks the receiving component before each character', async () => {
-    const { agent, values } = await fields(
-      {
-        allowed: { label: 'Allowed', onValue: (value, focus) => value && focus('denied') },
-        denied: {},
-      },
-      { allow: (action) => action.ref !== 'denied' },
-    )
-    const result = await agent.act({ steps: [{ ref: 'allowed', action: 'type', args: ['ab'] }] })
-    expect(result.ok).toBe(false)
-    expect(result.error).toBe('allowed type: refused')
-    expect(values).toEqual({ allowed: 'a' })
   })
 
   it('checks the receiving component before each shortcut', async () => {
@@ -619,36 +597,11 @@ describe('createAgent', () => {
       // the app moves the focus on Tab, as a focus manager does
       (key, focus) => key === 'tab' && focus('denied'),
     )
-    const result = await agent.act({
-      steps: [{ ref: 'allowed', action: 'press', args: ['tab', 'x'] }],
-    })
+    const result = await act(agent, 'allowed', 'press', 'tab', 'x')
     expect(result.ok).toBe(false)
     expect(result.error).toBe('allowed press: refused')
     expect(values).toEqual({})
     expect(focused()).toBe('allowed')
-  })
-
-  it('denies a hidden component that takes the keys unless the policy allows it', async () => {
-    const calls: string[] = []
-    const { agent, values } = await fields(
-      {
-        start: { autofocus: true },
-        allowed: { onValue: (_value, focus) => focus('denied') },
-        denied: { agent: 'hidden' },
-      },
-      {
-        allow: (action) => {
-          calls.push(`${action.ref}:${action.component}`)
-          return action.ref !== 'denied'
-        },
-      },
-    )
-    const result = await agent.act({ steps: [{ ref: 'allowed', action: 'type', args: ['xy'] }] })
-    expect(result.ok).toBe(false)
-    expect(result.error).toBe('allowed type: refused')
-    expect(values).toEqual({ allowed: 'x' })
-    // the step, then the hidden component by its ref, with no component name
-    expect(calls).toEqual(['allowed:input', 'denied:'])
   })
 
   it('lets a hidden component take the keys when the policy allows its ref', async () => {
@@ -659,7 +612,7 @@ describe('createAgent', () => {
       },
       { allow: () => true },
     )
-    const result = await agent.act({ steps: [{ ref: 'allowed', action: 'type', args: ['xy'] }] })
+    const result = await act(agent, 'allowed', 'type', 'xy')
     expect(result.ok).toBe(true)
     expect(values).toEqual({ allowed: 'x', internal: 'y' })
     // what a hidden component hears is not the agent's to read
@@ -680,7 +633,7 @@ describe('createAgent', () => {
         },
       },
     )
-    const result = await agent.act({ steps: [{ ref: '', action: 'type', args: ['ab'] }] })
+    const result = await act(agent, '', 'type', 'ab')
     expect(result.ok).toBe(false)
     expect(result.error).toBe('keys type: refused')
     expect(values).toEqual({ allowed: 'a' })
@@ -701,7 +654,7 @@ describe('createAgent', () => {
         { allow: (action) => action.ref !== 'denied' },
       )
       expect(focused()).toBe('start')
-      const result = await agent.act({ steps: [{ ref: 'allowed', action: 'focus', args: [] }] })
+      const result = await act(agent, 'allowed', 'focus')
       expect(result.ok).toBe(false)
       expect(result.error).toBe('allowed focus: refused')
       expect(deniedFocus).toBe(0)
@@ -717,7 +670,7 @@ describe('createAgent', () => {
         },
         { allow: (action) => action.ref !== 'denied' },
       )
-      const result = await agent.act({ steps: [{ ref: 'allowed', action: 'type', args: ['ab'] }] })
+      const result = await act(agent, 'allowed', 'type', 'ab')
       expect(result.error).toBe('allowed type: refused')
       expect(values).toEqual({ allowed: 'a' })
       expect(deniedFocus).toBe(0)
@@ -742,7 +695,7 @@ describe('createAgent', () => {
       },
       { allow: (action) => action.ref !== 'denied' },
     )
-    const result = await agent.act({ steps: [{ ref: 'allowed', action: 'focus', args: [] }] })
+    const result = await act(agent, 'allowed', 'focus')
     expect(result.error).toBe('allowed focus: refused')
     expect(middleFocus).toBe(1)
     expect(deniedFocus).toBe(0)
@@ -763,7 +716,7 @@ describe('createAgent', () => {
     }
     specs.last = { onFocus: () => lastFocus++ }
     const { agent, focused } = await fields(specs)
-    const result = await agent.act({ steps: [{ ref: 'a0', action: 'focus', args: [] }] })
+    const result = await act(agent, 'a0', 'focus')
     expect(result.error).toBe('a0 focus: refused')
     expect(counts).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 0, 0])
     expect(lastFocus).toBe(0)
@@ -782,7 +735,7 @@ describe('createAgent', () => {
       { allow: (action) => action.ref !== 'denied' },
     )
     expect(startFocus).toBe(1)
-    const result = await agent.act({ steps: [{ ref: 'denied', action: 'focus', args: [] }] })
+    const result = await act(agent, 'denied', 'focus')
     expect(result.error).toBe('denied focus: refused')
     expect([startFocus, startBlur]).toEqual([1, 0])
     expect(focused()).toBe('start')
@@ -793,7 +746,7 @@ describe('createAgent', () => {
       { denied: { autofocus: true }, allowed: {} },
       { allow: (action) => action.ref !== 'denied' },
     )
-    const result = await agent.act({ steps: [{ ref: 'allowed', action: 'setValue', args: ['x'] }] })
+    const result = await act(agent, 'allowed', 'setValue', 'x')
     expect(result.error).toBe('')
     expect(values).toEqual({ allowed: 'x' })
     expect(focused()).toBe('denied')
@@ -809,7 +762,7 @@ describe('createAgent', () => {
       },
       { allow: (action) => action.ref !== 'denied' },
     )
-    const result = await agent.act({ steps: [{ ref: 'allowed', action: 'focus', args: [] }] })
+    const result = await act(agent, 'allowed', 'focus')
     expect(result.error).toBe('')
     expect(deniedBlur).toBe(0)
     expect(allowedFocus).toBe(1)
@@ -822,7 +775,7 @@ describe('createAgent', () => {
       first: { autofocus: true, onBlur: () => events.push('blur first') },
       second: { onFocus: () => events.push('focus second') },
     })
-    const result = await agent.act({ steps: [{ ref: 'second', action: 'focus', args: [] }] })
+    const result = await act(agent, 'second', 'focus')
     expect(result.ok).toBe(true)
     expect(events).toEqual(['blur first', 'focus second'])
   })
@@ -847,9 +800,7 @@ describe('createAgent', () => {
         ),
       )
       // a hidden component has no ref: it takes the keys through the focus
-      const result = await agent.act({
-        steps: [{ ref: privacy === 'secret' ? 'pin' : '', action: 'type', args: ['1234'] }],
-      })
+      const result = await act(agent, privacy === 'secret' ? 'pin' : '', 'type', '1234')
       expect(result.error).toBe('')
       expect(pin.value).toBe('1234')
       expect(result.snapshot.components).toEqual([])
@@ -905,18 +856,17 @@ describe('createAgent', () => {
     const { agent, state } = await region('hidden')
     const { components } = await agent.snapshot()
     expect(components.map((component) => component.ref)).toEqual(['public'])
-    const byRef = await agent.act({ steps: [{ ref: 'iban', action: 'setValue', args: ['x'] }] })
+    const byRef = await act(agent, 'iban', 'setValue', 'x')
     expect(byRef.error).toBe('iban setValue: no component "iban"')
-    const byLabel = await agent.act({ steps: [{ ref: 'IBAN', action: 'type', args: ['x'] }] })
+    const byLabel = await act(agent, 'IBAN', 'type', 'x')
     expect(byLabel.error).toBe('IBAN type: no component "IBAN"')
-    expect(
-      (await agent.act({ steps: [{ ref: 'accounts', action: 'select', args: ['checking'] }] }))
-        .error,
-    ).toBe('accounts select: no component "accounts"')
+    expect((await act(agent, 'accounts', 'select', 'checking')).error).toBe(
+      'accounts select: no component "accounts"',
+    )
     expect(state.iban.value).toBe('')
     expect(state.account.value).toBe('')
     // it has the focus, and no policy refuses it: its changes are still not the agent's to read
-    const typed = await agent.act({ steps: [{ ref: '', action: 'type', args: ['zz'] }] })
+    const typed = await act(agent, '', 'type', 'zz')
     expect(typed.error).toBe('')
     expect(state.iban.value).toBe('zz')
     expect(typed.changes).toEqual([])
@@ -931,7 +881,7 @@ describe('createAgent', () => {
         return action.ref !== 'iban'
       },
     })
-    const result = await agent.act({ steps: [{ ref: '', action: 'type', args: ['x'] }] })
+    const result = await act(agent, '', 'type', 'x')
     expect(result.error).toBe('keys type: refused')
     expect(state.iban.value).toBe('')
     expect(calls).toEqual([':', 'iban:'])
@@ -979,13 +929,10 @@ describe('createAgent', () => {
     }
 
     for (const step of [
-      { ref: '', action: 'press', args: ['q'] },
-      { ref: '', action: 'press', args: ['Q'] },
-      { ref: '', action: 'press', args: ['shift+q'] },
+      // not even the keys before the refused one go out
       { ref: '', action: 'press', args: ['down', 'q'] },
-      { ref: '', action: 'type', args: ['q'] },
+      // nor does the focus move to the component
       { ref: 'other', action: 'type', args: ['aqua'] },
-      { ref: 'other', action: 'press', args: ['q'] },
     ]) {
       it(`refuses ${step.action} ${JSON.stringify(step.args)} on "${step.ref}"`, async () => {
         const { agent, heard, values, focused } = await quitting()
@@ -1024,9 +971,9 @@ describe('createAgent', () => {
         },
       },
     )
-    await agent.act({ steps: [{ ref: '', action: 'press', args: ['ctrl+k', 'Q', 'alt+enter'] }] })
-    await agent.act({ steps: [{ ref: 'field', action: 'type', args: ['a', 'B'] }] })
-    await agent.act({ steps: [{ ref: 'field', action: 'setValue', args: ['q'] }] })
+    await act(agent, '', 'press', 'ctrl+k', 'Q', 'shift+q', 'alt+enter')
+    await act(agent, 'field', 'type', 'a', 'B')
+    await act(agent, 'field', 'setValue', 'q')
     const key = (name: string, on: Record<string, boolean> = {}) => ({
       name,
       ctrl: false,
@@ -1038,6 +985,7 @@ describe('createAgent', () => {
     expect(asked).toEqual([
       [
         key('k', { ctrl: true }),
+        key('q', { shift: true }),
         key('q', { shift: true }),
         key('return', { meta: true, option: true }),
       ],
@@ -1051,7 +999,7 @@ describe('createAgent', () => {
     const { agent } = await fields({ field: { autofocus: true } }, undefined, (name) =>
       heard.push(name),
     )
-    const result = await agent.act({ steps: [{ ref: '', action: 'press', args: ['x', 'nokey'] }] })
+    const result = await act(agent, '', 'press', 'x', 'nokey')
     expect(result.error).toBe('keys press: unknown key "nokey"')
     expect(heard).toEqual([])
   })

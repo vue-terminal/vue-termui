@@ -14,6 +14,7 @@ import {
   type AgentReporter,
   type AgentStepRecord,
   type AgentValue,
+  agentPrivacy,
   beginAgentStep,
   endAgentStep,
 } from './report'
@@ -331,25 +332,30 @@ function screenFor(renderer: CliRenderer, entries: readonly Entry[]): string[] {
   const buffer = renderer.currentRenderBuffer
   const columns = buffer.width
   const rows = buffer.height
-  const privacy = new Uint8Array(columns * rows)
+  const text = decoder.decode(buffer.getRealCharBytes(true)).split('\n')
+  const lines = Array.from({ length: rows }, (_, y) => (text[y] ?? '').trimEnd())
+  let privacy: Uint8Array | undefined
+  const privateRows = new Set<number>()
   for (const { el, privacy: kind } of entries) {
     if (!kind) continue
+    privacy ??= new Uint8Array(columns * rows)
     const level = kind === 'hidden' ? 2 : 1
     const left = Math.max(0, Math.floor(el.screenX))
     const top = Math.max(0, Math.floor(el.screenY))
     const right = Math.min(columns, Math.ceil(el.screenX + el.width))
     const bottom = Math.min(rows, Math.ceil(el.screenY + el.height))
     for (let y = top; y < bottom; y++) {
+      privateRows.add(y)
       for (let x = left; x < right; x++) {
         const at = y * columns + x
         if (level > privacy[at]!) privacy[at] = level
       }
     }
   }
-  const text = decoder.decode(buffer.getRealCharBytes(true)).split('\n')
+  // Most rows have nothing private and are the text as is: only the others are read cell by cell.
+  if (!privacy) return lines
   const chars = buffer.withBuffers((cells) => Uint32Array.from(cells.char))
-  const lines: string[] = []
-  for (let y = 0; y < rows; y++) {
+  for (const y of privateRows) {
     const row = y * columns
     const cells = cellsOf(text[y] ?? '', chars, row, columns)
     let line = ''
@@ -364,7 +370,7 @@ function screenFor(renderer: CliRenderer, entries: readonly Entry[]): string[] {
       }
       line += level === 2 ? ' '.repeat(width) : level === 1 ? MASK.repeat(width) : cells[x]
     }
-    lines.push(line.trimEnd())
+    lines[y] = line.trimEnd()
   }
   return lines
 }
@@ -514,29 +520,25 @@ export function createAgent(app: App<Renderable>, options: AgentOptions = {}): A
   }
 
   /**
-   * Whether the component that has the keys may receive this step's keys. One
-   * the agent doesn't list, like a hidden component, has an empty component
-   * and label for `allow`, which must allow it by ref.
+   * Whether the component that has the keys may receive an allowed step's keys:
+   * the policy, with each component's answer kept so it is asked once. One the
+   * agent doesn't list, like a hidden component, has an empty component and
+   * label for `allow`, which must allow it by ref.
    */
-  function permitted(ref: string, asked: AgentAction): boolean {
-    if (!options.allow) return true
-    const known = listed().find((entry) => entry.ref === ref)
-    return options.allow({
-      ...asked,
-      ref,
-      component: known ? known.component : '',
-      label: known ? known.label : '',
-    })
-  }
-
-  /** The policy for one step, with each component's answer kept so it is asked once. */
-  function approver(asked: AgentAction, entry: Entry | null): (ref: string) => boolean {
-    const decided = new Map<string, boolean>()
+  function approver(asked: AgentAction): (ref: string) => boolean {
+    const { allow } = options
+    if (!allow) return () => true
+    const decided = new Map([[asked.ref, true]])
     return (ref) => {
-      if (entry && ref === entry.ref) return true
       let allowed = decided.get(ref)
       if (allowed === undefined) {
-        allowed = permitted(ref, asked)
+        const known = listed().find((entry) => entry.ref === ref)
+        allowed = allow({
+          ...asked,
+          ref,
+          component: known ? known.component : '',
+          label: known ? known.label : '',
+        })
         decided.set(ref, allowed)
       }
       return allowed
@@ -655,7 +657,7 @@ export function createAgent(app: App<Renderable>, options: AgentOptions = {}): A
       })),
     }
     if (options.allow && !options.allow(asked)) return 'refused'
-    const mayTake = approver(asked, entry)
+    const mayTake = approver(asked)
     const before = renderer.currentFocusedRenderable
     let error = ''
     let kept = false
@@ -679,13 +681,9 @@ export function createAgent(app: App<Renderable>, options: AgentOptions = {}): A
       } finally {
         endAgentStep()
       }
-      const now = entries()
       for (const change of record.changes) {
         // As it was when the change came and as it is now: the component can be gone, or private since.
-        const privacy = strictest(
-          change.privacy,
-          now.find((item) => item.el === change.el)?.privacy,
-        )
+        const privacy = strictest(change.privacy, agentPrivacy(change.el))
         // A hidden component's changes aren't the agent's to read.
         if (privacy === 'hidden') continue
         changes.push({
