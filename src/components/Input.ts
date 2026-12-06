@@ -128,8 +128,7 @@ export const Input: TuiComponent<InputProps, InputElement> = defineComponent({
           },
           submit: () => {
             if (!instance?.vnode.props?.onEnter) return 'it has no onEnter'
-            el.submit()
-            return ''
+            return el.submit() ? '' : 'the value is shorter than minLength'
           },
         },
       }))
