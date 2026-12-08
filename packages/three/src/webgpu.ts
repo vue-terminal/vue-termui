@@ -84,3 +84,15 @@ export function setupWebGPU(libPath?: string): Promise<WebGPUModule> {
     return webgpu
   }))
 }
+
+/**
+ * Installs the `GPURenderBundleEncoder` global, which three/webgpu checks with
+ * an unguarded `instanceof` on every draw. bun-webgpu does not install it, so
+ * reach its class through a throwaway encoder. Idempotent.
+ */
+export function installRenderBundleEncoder(device: GPUDevice): void {
+  const g = globalThis as Record<string, unknown>
+  g.GPURenderBundleEncoder ??= device.createRenderBundleEncoder({
+    colorFormats: ['rgba8unorm'],
+  }).constructor
+}

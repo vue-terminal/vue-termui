@@ -50,14 +50,14 @@
     "jimp": "2.2.2"
   },
   "peerDependencies": {
-    "three": "^0.184.0",
+    "three": "^0.187.0",
     "vue-termui": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "@types/three": "0.184.1",
+    "@types/three": "0.187.0",
     "@webgpu/types": "^0.1.74",
-    "three": "0.184.0",
+    "three": "0.187.0",
     "tsdown": "^0.23.8",
     "typescript": "~6.0.3",
     "vue-termui": "workspace:*"
