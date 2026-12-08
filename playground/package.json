@@ -12,22 +12,22 @@
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.20.0",
     "@kmamal/sdl": "^0.11.13",
-    "@opentui/core": "^0.9.12",
+    "@opentui/core": "^0.9.15",
     "@tresjs/core": "^5.12.0",
     "@tresjs/rapier": "^1.5.0",
     "@vue-termui/three": "workspace:*",
-    "shaders": "^5.0.0",
-    "three": "0.184.0",
-    "vue-router": "^5.6.0",
+    "shaders": "^5.0.1",
+    "three": "0.187.0",
+    "vue-router": "^5.6.1",
     "vue-termui": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "@vitejs/plugin-vue": "^6.0.11",
+    "@vitejs/plugin-vue": "^6.1.1",
     "@vueuse/core": "^15.1.0",
     "typescript": "~6.0.3",
-    "vite": "^8.4.0",
-    "vue": "^3.5.46"
+    "vite": "^8.4.1",
+    "vue": "^3.5.47"
   },
   "engines": {
     "node": ">=26.3.0"

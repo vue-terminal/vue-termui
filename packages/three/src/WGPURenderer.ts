@@ -4,7 +4,7 @@ import {
   LinearSRGBColorSpace,
   NoToneMapping,
   OrthographicCamera,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   Scene,
 } from 'three'
@@ -17,7 +17,7 @@ import {
   type RenderMode,
   type RenderModeState,
 } from './render-mode'
-import { setupWebGPU } from './webgpu'
+import { installRenderBundleEncoder, setupWebGPU } from './webgpu'
 
 // Ported from @opentui/three (WGPURenderer.ts): drives three's WebGPURenderer
 // into a CLICanvas and copies the result into an OptimizedBuffer each frame.
@@ -152,6 +152,7 @@ export class ThreeCliRenderer {
   async init(): Promise<void> {
     const webgpu = await setupWebGPU(this.libPath)
     this.device = await webgpu.createWebGPUDevice()
+    installRenderBundleEncoder(this.device)
     this.canvas = new CLICanvas(webgpu, this.device, this.renderWidth, this.renderHeight, {
       mode: this.mode,
     })
@@ -186,7 +187,7 @@ export class ThreeCliRenderer {
 
       if (this.shadows) {
         this.threeRenderer.shadowMap.enabled = true
-        this.threeRenderer.shadowMap.type = PCFSoftShadowMap
+        this.threeRenderer.shadowMap.type = PCFShadowMap
       }
 
       this.threeRenderer.setSize(this.renderWidth, this.renderHeight, false)
