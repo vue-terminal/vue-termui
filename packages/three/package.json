@@ -45,7 +45,7 @@
     "prepublishOnly": "pnpm run build"
   },
   "dependencies": {
-    "@opentui/core": "^0.9.12",
+    "@opentui/core": "^0.9.15",
     "bun-webgpu": "0.1.7",
     "jimp": "2.2.2"
   },

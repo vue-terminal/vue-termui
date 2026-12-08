@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@opentui/core':
-        specifier: ^0.9.12
-        version: 0.9.12(typescript@6.0.3)(web-tree-sitter@0.25.10)
+        specifier: ^0.9.15
+        version: 0.9.15(typescript@6.0.3)(web-tree-sitter@0.25.10)
       '@vue/runtime-core':
         specifier: ^3.5.47
         version: 3.5.47
@@ -438,8 +438,8 @@ importers:
   packages/three:
     dependencies:
       '@opentui/core':
-        specifier: ^0.9.12
-        version: 0.9.12(typescript@6.0.3)(web-tree-sitter@0.25.10)
+        specifier: ^0.9.15
+        version: 0.9.15(typescript@6.0.3)(web-tree-sitter@0.25.10)
       bun-webgpu:
         specifier: 0.1.7
         version: 0.1.7
@@ -478,8 +478,8 @@ importers:
         specifier: ^0.11.13
         version: 0.11.13
       '@opentui/core':
-        specifier: ^0.9.12
-        version: 0.9.12(typescript@6.0.3)(web-tree-sitter@0.25.10)
+        specifier: ^0.9.15
+        version: 0.9.15(typescript@6.0.3)(web-tree-sitter@0.25.10)
       '@tresjs/core':
         specifier: ^5.12.0
         version: 5.12.0(three@0.184.0)(vue@3.5.47(typescript@6.0.3))
@@ -933,50 +933,50 @@ packages:
   '@one-ini/wasm@0.2.1':
     resolution: {integrity: sha512-TUqERXGNTifZ9y2g3wPxQrw3HpHv/02DsW3D90T9x0hhonrL1ZqpSmNrU2XkoIq0fP1N6gZfVQzy2Fw1ZvGBNg==}
 
-  '@opentui/core-darwin-arm64@0.9.12':
-    resolution: {integrity: sha512-xDBNOdZsqGxlNUzJ6bc2uQ8UfLJz5epuU4h/mn6c9yQA5WL8QWfzzezB9fHSo3cx3Tr/NOkHqGPFHJwVBcDXAw==}
+  '@opentui/core-darwin-arm64@0.9.15':
+    resolution: {integrity: sha512-jfMGUeVyRPspHJZ8jfbk8ph2Dsoq+HRY+pQvieducCOPn55+B/lJUpuRyrsn+aguB6VIYIqaExMQhlEsj+S0QQ==}
     cpu: [arm64]
     os: [darwin]
 
-  '@opentui/core-darwin-x64@0.9.12':
-    resolution: {integrity: sha512-vYX014WClF/CQVgf0syVyQs9k2XkZUg0chLSlfEdwRdhaSQ48lAb0SNixA3MaQY55zPxsh+8lOUj9xeGQ8+60A==}
+  '@opentui/core-darwin-x64@0.9.15':
+    resolution: {integrity: sha512-N00QwUF/AJrK79H3Rjz0G4XZC8t+Kh9ezxS5tlghZ0kZAgihAMYixKFIVAAONj2I6LUsn+3Sqpvm9BaBtE3d7Q==}
     cpu: [x64]
     os: [darwin]
 
-  '@opentui/core-linux-arm64-musl@0.9.12':
-    resolution: {integrity: sha512-bOtr2OT8XVicv29zTVRUkacSwNb6AUKPmiCXbEwCzIlguNDnIScefaPQQZ6b7y13X3VXqm+1cPSYcaPLl4PeMA==}
+  '@opentui/core-linux-arm64-musl@0.9.15':
+    resolution: {integrity: sha512-Z3KdYnc1XQYVbmxzu3UV/bnv37RtBQ/xWAnQFhgsreH/+HLEFlJJiglfTtQfy+nJF14A7gmhovigvJLq2Nr91g==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@opentui/core-linux-arm64@0.9.12':
-    resolution: {integrity: sha512-TPDRJGII7LdXKPsnyYmyAiMM37zLMsRIBdxDr2sK968rW6Hp1bmg0PffziEIrhk71W9VLW11GpYHOnVJ4ytVEA==}
+  '@opentui/core-linux-arm64@0.9.15':
+    resolution: {integrity: sha512-7u1o7l1nLxD6ScAg9mA1TVSVnPy5T03Fgdn9ArmnRH+bd2HbP6I8KY/a/SGs2DWChESNhF7fvY3bhVvgkoNvLw==}
     cpu: [arm64]
     os: [linux]
 
-  '@opentui/core-linux-x64-musl@0.9.12':
-    resolution: {integrity: sha512-EEjxwdbgqjv9nv5Y7joayiYOiyfWk8YwVFXIxfQk+DJrcejT92AY+iiniOeJ/jvNMF6A4OdWt2r5c6eJFo53Ww==}
+  '@opentui/core-linux-x64-musl@0.9.15':
+    resolution: {integrity: sha512-m1y2q5WGBetZoOVwBuWaIGRgvlWwJ9v6kRWjp7rFhYEbSBVR7SGh1u88xP0okF1WcT40ge8PkGRNm7yaIQTr/w==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@opentui/core-linux-x64@0.9.12':
-    resolution: {integrity: sha512-uNUQVbv+myH58NT93PTurZvrarjl+2nIM6Gy3ES9PzA5BxzoAju5X38zVfDEfl+uH/Sbs6MOrKOf+Y01dYXGpQ==}
+  '@opentui/core-linux-x64@0.9.15':
+    resolution: {integrity: sha512-K/mrp7qx+g8HPBX8+65TKOoq9if+r8Jxc6V+WohnhMQqEajjkdx2VwflTVDQM1YcOHlqVTMJSof4chiR72KIXA==}
     cpu: [x64]
     os: [linux]
 
-  '@opentui/core-win32-arm64@0.9.12':
-    resolution: {integrity: sha512-wz0PZsZu7POpk4cwLayONhP/ewkTxbHVaoSW/ek5IOJJPysxBlSkd6Tn956VQBvL8wOUHx/BaRbJmXYpaqSQDg==}
+  '@opentui/core-win32-arm64@0.9.15':
+    resolution: {integrity: sha512-GLgx5PqQvvYHWfknEZuNNMEIP/nYBe+KWdIoGF9LfhGd5bomG2+iXuauCkE8X2B70dgOb0FJ0XCWbdzSCvSdrg==}
     cpu: [arm64]
     os: [win32]
 
-  '@opentui/core-win32-x64@0.9.12':
-    resolution: {integrity: sha512-LHdYeh4hVJ/YUhpsZWNQ8P910UgQi7FvZxgS5gTzmMYei7pa1pBDcb608PM+iium/IKHOsFhxUB3SGQ5vumcTQ==}
+  '@opentui/core-win32-x64@0.9.15':
+    resolution: {integrity: sha512-EMx8eJaxtK3Y/YRe9GThsHLVQyvrxYTqm7/s1qTtsPk8AUqbd98UpyEZJjFR/ghNPjpvsrWIvkrS4Rdp3vC8Mg==}
     cpu: [x64]
     os: [win32]
 
-  '@opentui/core@0.9.12':
-    resolution: {integrity: sha512-2nmFVIQEjqaAmAHCCnU22R6rB521++Kh9bxlwXoqPX4Cx5gvtSS0enHEgt7kz32M9gSrpciD/KIWzJSOyvDpAg==}
+  '@opentui/core@0.9.15':
+    resolution: {integrity: sha512-5uFVK9rZ1pwFrfmmdTP/a544f6YEjC9+SA5Vq9N0rwn0pvfGOrBsuhLDzoreV1lfElxQzP5Ci+kerdfRCVTmMw==}
     engines: {bun: '>=1.3.14', node: '>=26.4.0'}
     peerDependencies:
       web-tree-sitter: 0.25.10
@@ -3840,45 +3840,45 @@ snapshots:
 
   '@one-ini/wasm@0.2.1': {}
 
-  '@opentui/core-darwin-arm64@0.9.12':
+  '@opentui/core-darwin-arm64@0.9.15':
     optional: true
 
-  '@opentui/core-darwin-x64@0.9.12':
+  '@opentui/core-darwin-x64@0.9.15':
     optional: true
 
-  '@opentui/core-linux-arm64-musl@0.9.12':
+  '@opentui/core-linux-arm64-musl@0.9.15':
     optional: true
 
-  '@opentui/core-linux-arm64@0.9.12':
+  '@opentui/core-linux-arm64@0.9.15':
     optional: true
 
-  '@opentui/core-linux-x64-musl@0.9.12':
+  '@opentui/core-linux-x64-musl@0.9.15':
     optional: true
 
-  '@opentui/core-linux-x64@0.9.12':
+  '@opentui/core-linux-x64@0.9.15':
     optional: true
 
-  '@opentui/core-win32-arm64@0.9.12':
+  '@opentui/core-win32-arm64@0.9.15':
     optional: true
 
-  '@opentui/core-win32-x64@0.9.12':
+  '@opentui/core-win32-x64@0.9.15':
     optional: true
 
-  '@opentui/core@0.9.12(typescript@6.0.3)(web-tree-sitter@0.25.10)':
+  '@opentui/core@0.9.15(typescript@6.0.3)(web-tree-sitter@0.25.10)':
     dependencies:
       bun-ffi-structs: 0.3.1(typescript@6.0.3)
       diff: 9.0.0
       string-width: 7.2.0
       web-tree-sitter: 0.25.10
     optionalDependencies:
-      '@opentui/core-darwin-arm64': 0.9.12
-      '@opentui/core-darwin-x64': 0.9.12
-      '@opentui/core-linux-arm64': 0.9.12
-      '@opentui/core-linux-arm64-musl': 0.9.12
-      '@opentui/core-linux-x64': 0.9.12
-      '@opentui/core-linux-x64-musl': 0.9.12
-      '@opentui/core-win32-arm64': 0.9.12
-      '@opentui/core-win32-x64': 0.9.12
+      '@opentui/core-darwin-arm64': 0.9.15
+      '@opentui/core-darwin-x64': 0.9.15
+      '@opentui/core-linux-arm64': 0.9.15
+      '@opentui/core-linux-arm64-musl': 0.9.15
+      '@opentui/core-linux-x64': 0.9.15
+      '@opentui/core-linux-x64-musl': 0.9.15
+      '@opentui/core-win32-arm64': 0.9.15
+      '@opentui/core-win32-x64': 0.9.15
     transitivePeerDependencies:
       - typescript
 

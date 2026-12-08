@@ -64,7 +64,7 @@
     "size": "size-limit"
   },
   "dependencies": {
-    "@opentui/core": "^0.9.12",
+    "@opentui/core": "^0.9.15",
     "@vue/runtime-core": "^3.5.47"
   },
   "devDependencies": {
