@@ -3,7 +3,15 @@ import {
   InputRenderableEvents,
   type InputRenderableOptions,
 } from '@opentui/core'
-import { defineComponent, h, onMounted, shallowRef, type VNode } from '@vue/runtime-core'
+import {
+  defineComponent,
+  getCurrentInstance,
+  h,
+  onMounted,
+  shallowRef,
+  type VNode,
+} from '@vue/runtime-core'
+import { type AgentProps, agentProps, recordAgentChange, reportToAgents } from '../agent/report'
 import {
   type ExtractEventsNames,
   optionalBooleanProps,
@@ -19,7 +27,7 @@ import {
  * options (`placeholder`, `maxLength`, `textColor`, …), which fall through to
  * the underlying renderable; the extra props below drive `v-model` and focus.
  */
-export interface InputProps extends InputRenderableOptions, RenderableEventProps {
+export interface InputProps extends InputRenderableOptions, RenderableEventProps, AgentProps {
   /**
    * Current text value. Use with `v-model`.
    */
@@ -78,6 +86,7 @@ export const Input: TuiComponent<InputProps, InputElement> = defineComponent({
   props: {
     modelValue: String,
     ...renderableProps,
+    ...agentProps,
   },
   // for type safety and to avoid runtime warnings
   // but we rely on InputProps declaration as onUpdate:modelValue for component-usage type safety
@@ -90,6 +99,7 @@ export const Input: TuiComponent<InputProps, InputElement> = defineComponent({
   } satisfies ExtractEventsNames<InputProps, InputRenderableOptions>,
   setup(props, { emit, attrs }) {
     const input = shallowRef<InputRenderable | null>(null)
+    const instance = getCurrentInstance()
 
     onMounted(() => {
       const el = input.value
@@ -97,6 +107,7 @@ export const Input: TuiComponent<InputProps, InputElement> = defineComponent({
 
       // Setup all InputRenderable events
       el.on(InputRenderableEvents.INPUT, () => {
+        recordAgentChange(el, 'value', el.value)
         emit('input', el.value)
         if (el.value !== props.modelValue) emit('update:modelValue', el.value)
       })
@@ -106,6 +117,21 @@ export const Input: TuiComponent<InputProps, InputElement> = defineComponent({
       el.on(InputRenderableEvents.ENTER, () => {
         emit('enter', el.value)
       })
+
+      reportToAgents(el, 'input', props, () => ({
+        state: { value: el.value, placeholder: String(el.placeholder ?? '') },
+        items: [],
+        actions: {
+          setValue: (args) => {
+            el.value = args[0] ?? ''
+            return ''
+          },
+          submit: () => {
+            if (!instance?.vnode.props?.onEnter) return 'it has no onEnter'
+            return el.submit() ? '' : 'the value is shorter than minLength'
+          },
+        },
+      }))
 
       // Common Renderable events + autofocus on mount
       setupRenderableEvents(el, emit, props)

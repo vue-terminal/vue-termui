@@ -45,6 +45,15 @@ Functional wrappers such as `Text`, `Newline`, `ProgressBar`, and `Markdown` do 
   a Suspense boundary. It makes `setup()` async and an unsuspended root can mount
   blank. Initialize synchronously, then start asynchronous work in `onMounted`.
 
+## AI agents (MCP)
+
+- Opt in: `createApp(App, null, { agent: agentServer({ name: 'myapp', allow }) })` with `agentServer` from `vue-termui/agent`. `myapp mcp` is then an MCP server (tools `snapshot` and `act`) for the app that runs in another terminal. In that process `createApp` never returns.
+- `Input`, `Textarea`, `Select`, `TabSelect` and `ScrollBox` report to agents. Give them an `id` (the agent's `ref`) and a `label`. `agent="secret"` redacts values and masks the cells in the screen text. `agent="hidden"` leaves the component out.
+- Own components: `useAgentComponent(templateRef, { component, label, agent, state, items, actions })`. It returns `{ changed(key, value) }`. An action returns an error text, or nothing.
+- `isAgentChange()` is `true` in change callbacks while an agent step runs.
+- `allow({ ref, component, label, action, args })` decides each step. Global `onKeyDown` handlers get every key an agent presses: refuse dangerous shortcuts in `allow`.
+- Tests and own code: `createAgent(app, { allow })` gives async `snapshot()` and `act({ steps })`. `agentTools` has the tool schemas.
+
 ## Vite and SFCs
 
 Use `vue-termui/vite` to compile `.vue` files for the custom renderer. Render functions using `h()` need no SFC plugin. Components and composables are explicitly imported; there is no auto-import or component resolver.

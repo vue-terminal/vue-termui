@@ -9,7 +9,7 @@ Build terminal interfaces with Vue 3 and the public `vue-termui` API. This file 
 
 - Markdown or images: [specialized components](references/components.md)
 - Additional implementation patterns: [cookbook](references/cookbook.md)
-- Focus, events, refs, renderer constraints, lifecycle, Vite, or 3D: [advanced](references/advanced.md)
+- Focus, events, refs, renderer constraints, lifecycle, AI agents (MCP), Vite, or 3D: [advanced](references/advanced.md)
 - Core component implementation or a new wrapper: [component development](references/component-development.md)
 
 ## Essential rules

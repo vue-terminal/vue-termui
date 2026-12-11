@@ -36,7 +36,7 @@ export default defineConfig([
   {
     ...commonOptions,
     clean: true,
-    entry: ['src/index.ts', 'src/vite.ts'],
+    entry: ['src/index.ts', 'src/vite.ts', 'src/agent.ts'],
     globalName: 'VueTermui',
   },
 ])

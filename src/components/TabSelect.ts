@@ -13,6 +13,7 @@ import {
   watch,
   type VNode,
 } from '@vue/runtime-core'
+import { type AgentProps, agentProps, reportChoices } from '../agent/report'
 import {
   type ExtractEventsNames,
   optionalBooleanProps,
@@ -56,7 +57,7 @@ export interface TabSelectOption extends Omit<Base_TabSelectOption, 'value'> {
  * tab is driven imperatively from `v-model` (see below).
  */
 export interface TabSelectProps
-  extends Omit<TabSelectRenderableOptions, 'options'>, RenderableEventProps {
+  extends Omit<TabSelectRenderableOptions, 'options'>, RenderableEventProps, AgentProps {
   /**
    * The tabs to display.
    */
@@ -117,6 +118,7 @@ export const TabSelect: TuiComponent<TabSelectProps, TabSelectElement> = defineC
     options: Array as PropType<TabSelectOption[]>,
     modelValue: Number,
     ...renderableProps,
+    ...agentProps,
     // not to cast to boolean, kept optional so unset props preserve defaults
     showScrollArrows: null,
     showDescription: null,
@@ -141,9 +143,11 @@ export const TabSelect: TuiComponent<TabSelectProps, TabSelectElement> = defineC
       // seed before wiring the listener so it never bounces back through v-model
       if (props.modelValue != null) el.setSelectedIndex(props.modelValue)
 
+      const changed = reportChoices(el, 'tabs', props)
       el.on(
         TabSelectRenderableEvents.SELECTION_CHANGED,
         (index: number, option: TabSelectOption | null) => {
+          changed('highlighted', option)
           emit('changed', option, index)
           if (index !== props.modelValue) emit('update:modelValue', index)
         },
@@ -151,6 +155,7 @@ export const TabSelect: TuiComponent<TabSelectProps, TabSelectElement> = defineC
       el.on(
         TabSelectRenderableEvents.ITEM_SELECTED,
         (index: number, option: TabSelectOption | null) => {
+          changed('value', option)
           emit('selected', option, index)
         },
       )

@@ -124,8 +124,14 @@ function addLog(message: string): void {
   selectedLog.value = 0
 }
 
+const indexes = [selectedFile, selectedBranch, selectedCommit, selectedLog]
+
+function highlight(panel: number, index: number): void {
+  activePanel.value = panel
+  indexes[panel]!.value = index
+}
+
 function moveSelection(step: number): void {
-  const indexes = [selectedFile, selectedBranch, selectedCommit, selectedLog]
   const sizes = [files.value.length, branches.value.length, commits.value.length, logs.value.length]
   const index = indexes[activePanel.value]
   const size = sizes[activePanel.value] ?? 0
@@ -257,7 +263,16 @@ function commitLabel(commit: Commit): string {
 
     <Box flexDirection="row" :flexGrow="1" :padding="1" :gap="1" overflow="hidden">
       <Box flexDirection="column" :width="compact ? '46%' : '40%'" :gap="1">
-        <Panel title="1 Files" :active="activePanel === 0" :height="short ? '58%' : '52%'">
+        <Panel
+          id="files"
+          title="1 Files"
+          :active="activePanel === 0"
+          :height="short ? '58%' : '52%'"
+          :items="files.map((file) => file.path)"
+          :selected="selectedFile"
+          @highlight="highlight(0, $event)"
+          @activate="activateSelection"
+        >
           <Text v-if="!files.length" :fg="muted">Working tree clean</Text>
           <Text
             v-for="(file, index) in files"
@@ -271,7 +286,16 @@ function commitLabel(commit: Commit): string {
           >
         </Panel>
 
-        <Panel title="2 Branches" :active="activePanel === 1" :height="short ? '42%' : '48%'">
+        <Panel
+          id="branches"
+          title="2 Branches"
+          :active="activePanel === 1"
+          :height="short ? '42%' : '48%'"
+          :items="branches.map((branch) => branch.name)"
+          :selected="selectedBranch"
+          @highlight="highlight(1, $event)"
+          @activate="activateSelection"
+        >
           <Text
             v-for="(branch, index) in branches"
             :key="branch.name"
@@ -293,7 +317,16 @@ function commitLabel(commit: Commit): string {
       </Box>
 
       <Box flexDirection="column" :flexGrow="1" :gap="1" overflow="hidden">
-        <Panel title="3 Commits" :active="activePanel === 2" :height="short ? '67%' : '62%'">
+        <Panel
+          id="commits"
+          title="3 Commits"
+          :active="activePanel === 2"
+          :height="short ? '67%' : '62%'"
+          :items="commits.map((commit) => commit.hash)"
+          :selected="selectedCommit"
+          @highlight="highlight(2, $event)"
+          @activate="activateSelection"
+        >
           <Text
             v-for="(commit, index) in commits"
             :key="commit.hash"
@@ -305,7 +338,12 @@ function commitLabel(commit: Commit): string {
           >
         </Panel>
 
-        <Panel title="4 Command log" :active="activePanel === 3" :height="short ? '33%' : '38%'">
+        <Panel
+          id="log"
+          title="4 Command log"
+          :active="activePanel === 3"
+          :height="short ? '33%' : '38%'"
+        >
           <Text
             v-for="(log, index) in logs.slice(0, short ? 3 : 6)"
             :key="`${index}-${log}`"
@@ -361,6 +399,8 @@ function commitLabel(commit: Commit): string {
       <template v-else>
         <Text :fg="muted">{{ stagedCount }} staged file{{ stagedCount === 1 ? '' : 's' }}</Text>
         <Input
+          id="commit-message"
+          label="Commit message"
           v-model="commitMessage"
           width="100%"
           placeholder="Commit message"

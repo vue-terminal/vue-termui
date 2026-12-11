@@ -39,6 +39,7 @@
   },
   "exports": {
     ".": "./dist/index.mjs",
+    "./agent": "./dist/agent.mjs",
     "./vite": "./dist/vite.mjs",
     "./package.json": "./package.json"
   },
